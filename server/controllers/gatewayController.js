@@ -1,8 +1,30 @@
 import { gatewayService } from '../services/gatewayService.js';
 import { validateChatCompletionRequest } from '../utils/gatewayValidator.js';
 import { normalizeProviderError } from '../utils/errorNormalizer.js';
+import { MODEL_CATALOG } from '../config/models.js';
 
 export const gatewayController = {
+  listModels: async (req, res) => {
+    const models = Object.entries(MODEL_CATALOG).map(([id, cfg]) => ({
+      id,
+      object: 'model',
+      owned_by: cfg.provider,
+      name: cfg.name,
+      provider: cfg.provider,
+      inputCostPer1M: cfg.inputCostPer1M,
+      outputCostPer1M: cfg.outputCostPer1M,
+      contextWindow: cfg.contextWindow,
+      default: Boolean(cfg.default)
+    }));
+
+    return res.json({
+      success: true,
+      object: 'list',
+      data: models,
+      models
+    });
+  },
+
   createChatCompletion: async (req, res) => {
     try {
       // 1. Strict Schema Validation

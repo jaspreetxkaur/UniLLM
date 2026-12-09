@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'path';
+import fs from 'fs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import cookieParser from 'cookie-parser';
@@ -43,15 +44,32 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use(cookieParser());
-app.use(express.static(path.join(__dirname, 'public'), {
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.js') || filePath.endsWith('.css') || filePath.endsWith('.html')) {
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
-    }
+
+const clientDistDir = path.join(__dirname, 'client', 'dist');
+const clientDistIndex = path.join(clientDistDir, 'index.html');
+const legacyPublicDir = path.join(__dirname, 'public');
+
+const noCacheStaticHeaders = (res, filePath) => {
+  if (filePath.endsWith('.js') || filePath.endsWith('.css') || filePath.endsWith('.html')) {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
   }
-}));
+};
+
+// Serve React production build when present; fallback to legacy public assets
+app.use((req, res, next) => {
+  if (fs.existsSync(clientDistIndex)) {
+    return express.static(clientDistDir, {
+      setHeaders: (resObj, filePath) => {
+        if (filePath.endsWith('.html')) {
+          resObj.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+      }
+    })(req, res, next);
+  }
+  return express.static(legacyPublicDir, { setHeaders: noCacheStaticHeaders })(req, res, next);
+});
 
 // Safe Health Check Endpoint for Container / Load Balancer Monitoring
 app.get('/api/health', (req, res) => {
@@ -810,7 +828,10 @@ app.get('*', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  if (fs.existsSync(clientDistIndex)) {
+    return res.sendFile(clientDistIndex);
+  }
+  return res.sendFile(path.join(legacyPublicDir, 'index.html'));
 });
 
 // Centralized JSON Error Handler for Express

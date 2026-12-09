@@ -66,16 +66,26 @@ export const authenticateGateway = async (req, res, next) => {
       if (user) {
         const member = await OrganizationMember.findOne({ user_id: user._id }).lean();
         if (member) {
-          const defaultWs = await Workspace.findOne({
-            organization_id: member.organization_id,
-            is_default: true
-          }).lean();
+          const requestedWsId = req.headers['x-unillm-workspace-id'] || req.body?.workspaceId;
+          let activeWs = null;
+          if (requestedWsId && typeof requestedWsId === 'string') {
+            activeWs = await Workspace.findOne({
+              _id: requestedWsId.trim(),
+              organization_id: member.organization_id
+            }).lean();
+          }
+          if (!activeWs) {
+            activeWs = await Workspace.findOne({
+              organization_id: member.organization_id,
+              is_default: true
+            }).lean();
+          }
 
           req.gatewayContext = {
             authType: 'session_jwt',
             apiKeyId: null,
             organizationId: member.organization_id,
-            workspaceId: defaultWs ? defaultWs._id : null,
+            workspaceId: activeWs ? activeWs._id : null,
             userId: user._id,
             monthlyTokenLimit: member.monthly_token_limit,
             monthlySpendLimitUsd: member.monthly_spend_limit_usd

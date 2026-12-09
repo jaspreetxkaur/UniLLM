@@ -9,6 +9,7 @@ router.use(authenticateUser);
 
 router.get('/overview', analyticsController.getOverview);
 router.get('/requests', analyticsController.getRequests);
+router.get('/requests/:id', analyticsController.getRequestById);
 router.get('/costs', analyticsController.getCosts);
 
 export default router;

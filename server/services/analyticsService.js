@@ -2,19 +2,24 @@ import { AiRequest, OrganizationBudget, User, ApiKey, Workspace } from '../model
 
 export const analyticsService = {
   /**
-   * Aggregates telemetry overview metrics for an organization
+   * Aggregates telemetry overview metrics for an organization (optionally scoped to a workspace)
    */
-  getOverview: async (organizationId, range = '30d') => {
+  getOverview: async (organizationId, range = '30d', workspaceId = null) => {
     // 1. Calculate time filter threshold
     let intervalHours = 24 * 30; // default 30 days
     if (range === '24h') intervalHours = 24;
     else if (range === '7d') intervalHours = 24 * 7;
+    else if (range === '90d') intervalHours = 24 * 90;
     
     const sinceDate = new Date(Date.now() - intervalHours * 60 * 60 * 1000);
+    const baseMatch = { organization_id: organizationId, created_at: { $gte: sinceDate } };
+    if (workspaceId && typeof workspaceId === 'string' && workspaceId.trim()) {
+      baseMatch.workspace_id = workspaceId.trim();
+    }
 
     // 2. Aggregate Summary Metrics via MongoDB Aggregation Pipeline
     const summaryAgg = await AiRequest.aggregate([
-      { $match: { organization_id: organizationId, created_at: { $gte: sinceDate } } },
+      { $match: baseMatch },
       {
         $group: {
           _id: null,
@@ -57,7 +62,7 @@ export const analyticsService = {
 
     // 3. Aggregate Spend by Provider for Donut Chart
     const providerRes = await AiRequest.aggregate([
-      { $match: { organization_id: organizationId, created_at: { $gte: sinceDate } } },
+      { $match: baseMatch },
       {
         $group: {
           _id: '$provider',
@@ -84,7 +89,11 @@ export const analyticsService = {
     }));
 
     // 4. Latency Time-Series (Last 7 samples for line/area chart)
-    const latencySeriesDocs = await AiRequest.find({ organization_id: organizationId })
+    const latencyMatch = { organization_id: organizationId };
+    if (workspaceId && typeof workspaceId === 'string' && workspaceId.trim()) {
+      latencyMatch.workspace_id = workspaceId.trim();
+    }
+    const latencySeriesDocs = await AiRequest.find(latencyMatch)
       .sort({ created_at: -1 })
       .limit(7)
       .select({ latency_ms: 1 })
@@ -95,7 +104,7 @@ export const analyticsService = {
       : [0, 0, 0, 0, 0, 0, 0];
 
     // 5. Recent 5 Request Logs for Overview Table
-    const recentDocs = await AiRequest.find({ organization_id: organizationId })
+    const recentDocs = await AiRequest.find(latencyMatch)
       .sort({ created_at: -1 })
       .limit(5)
       .lean();
@@ -130,9 +139,13 @@ export const analyticsService = {
   /**
    * Fetches full request trace logs for an organization
    */
-  getRequestLogs: async (organizationId, limit = 50) => {
+  getRequestLogs: async (organizationId, limit = 50, workspaceId = null) => {
     const safeLimit = Math.min(Math.max(1, parseInt(limit, 10) || 50), 200);
-    const requests = await AiRequest.find({ organization_id: organizationId })
+    const filter = { organization_id: organizationId };
+    if (workspaceId && typeof workspaceId === 'string' && workspaceId.trim()) {
+      filter.workspace_id = workspaceId.trim();
+    }
+    const requests = await AiRequest.find(filter)
       .sort({ created_at: -1 })
       .limit(safeLimit)
       .lean();
@@ -168,11 +181,50 @@ export const analyticsService = {
       cache: r.cache_status,
       isFallback: r.is_fallback,
       errorMessage: r.error_message,
+      metadata: r.request_metadata || {},
       timestamp: r.created_at,
       user: (r.user_id && userMap.get(r.user_id)) || 'API Key User',
       keyName: (r.api_key_id && keyMap.get(r.api_key_id)) || 'Web Session',
+      workspaceId: r.workspace_id || null,
       workspaceName: (r.workspace_id && wsMap.get(r.workspace_id)) || 'Workspace'
     }));
+  },
+
+  /**
+   * Fetches a single request trace scoped strictly to organizationId
+   */
+  getRequestById: async (organizationId, requestId) => {
+    if (!requestId || typeof requestId !== 'string') return null;
+    const r = await AiRequest.findOne({ _id: requestId.trim(), organization_id: organizationId }).lean();
+    if (!r) return null;
+
+    const [user, key, ws] = await Promise.all([
+      r.user_id ? User.findById(r.user_id).lean() : null,
+      r.api_key_id ? ApiKey.findById(r.api_key_id).lean() : null,
+      r.workspace_id ? Workspace.findById(r.workspace_id).lean() : null
+    ]);
+
+    return {
+      id: r._id,
+      model: r.model,
+      provider: r.provider,
+      tokensInput: r.prompt_tokens,
+      tokensOutput: r.completion_tokens,
+      totalTokens: r.total_tokens,
+      cost: parseFloat((r.cost_usd || 0).toFixed(6)),
+      latency: r.latency_ms,
+      statusCode: r.status_code,
+      status: r.status,
+      cache: r.cache_status,
+      isFallback: r.is_fallback,
+      errorMessage: r.error_message,
+      metadata: r.request_metadata || {},
+      timestamp: r.created_at,
+      user: user?.name || 'API Key User',
+      keyName: key?.name || 'Web Session',
+      workspaceId: r.workspace_id || null,
+      workspaceName: ws?.name || 'Workspace'
+    };
   },
 
   /**
