@@ -9,29 +9,33 @@ This master checklist maps every mandatory syllabus topic directly to the UniLLM
 
 ---
 
-## Topic 1: HTML, CSS, JavaScript (Frontend Integration)
+## Topic 1: React 19, Vite, Tailwind CSS v4 & Modern Frontend Integration
 
 ### 1. Concepts to Explain
-- **Single Page Application (SPA) Architecture**: The client loads a single HTML file ([public/index.html](file:///Users/jaspreetkaur0987/Desktop/UniLLM/public/index.html)) and dynamically renders views without full page refreshes using vanilla JavaScript components.
-- **Client-Server Communication**: Frontend calls backend REST APIs using the browser's native `fetch()` API with JSON bodies and credentials (`credentials: 'include'` for cookies).
-- **Scalable Vector Graphics (SVG)**: Custom brand logo ([public/unillm-logo.svg](file:///Users/jaspreetkaur0987/Desktop/UniLLM/public/unillm-logo.svg)) using XML-based vector paths and linear gradients for resolution independence.
+- **Single Page Application (SPA) Architecture**: Built with **React 19** ([client/src/App.jsx](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/App.jsx)), bundled by **Vite** ([client/vite.config.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/vite.config.js)), and styled with **Tailwind CSS v4** ([client/src/styles/index.css](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/styles/index.css)). Express serves `client/dist/index.html` when built and preserves the legacy Vanilla JS SPA under [public/](file:///Users/jaspreetkaur0987/Desktop/UniLLM/public/index.html) when unbuilt.
+- **Client-Side Routing & Guards**: Declarative routing via **React Router v7** ([client/src/routes/AppRoutes.jsx](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/routes/AppRoutes.jsx)) separating public marketing pages (`PublicLayout`), documentation (`DocsLayout`), auth flows (`AuthLayout` + `PublicOnlyRoute`), developer console (`/app/*` + `ProtectedRoute`), and organization admin console (`/admin/*` + `AdminRoute`).
+- **Centralized State & Telemetry UI**: Context API providers (`AuthContext`, `WorkspaceContext`, `RealtimeContext`, `ThemeContext`, `ToastContext`), a unified HTTP client ([client/src/services/api.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/services/api.js)) using `credentials: 'include'`, Recharts visualizations ([TelemetryCharts.jsx](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/components/charts/TelemetryCharts.jsx)), and scalable vector SVG assets ([client/public/unillm-logo.svg](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/public/unillm-logo.svg)).
 
-### 2. Code References
-- **Shell**: [public/index.html](file:///Users/jaspreetkaur0987/Desktop/UniLLM/public/index.html)
-- **Components & Routing**: [public/js/components.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/public/js/components.js)
-- **API Client**: [public/js/apiService.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/public/js/apiService.js)
-- **Brand SVG**: [public/unillm-logo.svg](file:///Users/jaspreetkaur0987/Desktop/UniLLM/public/unillm-logo.svg)
+### 2. Code References & Route Groups
+- **Entry & Router**: [client/src/main.jsx](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/main.jsx), [client/src/App.jsx](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/App.jsx), [client/src/routes/AppRoutes.jsx](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/routes/AppRoutes.jsx)
+- **Layouts & Guards**: [client/src/layouts/](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/layouts/AppLayout.jsx), [ProtectedRoute.jsx](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/routes/ProtectedRoute.jsx), [AdminRoute.jsx](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/routes/AdminRoute.jsx)
+- **API Service Layer**: [client/src/services/api.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/services/api.js), [gatewayService.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/services/gatewayService.js), [analyticsService.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/services/analyticsService.js)
+- **Route Groups**:
+  - Public: `/`, `/product`, `/models`, `/models/:id`, `/solutions`, `/pricing`, `/enterprise`, `/developers`, `/about`, `/security`, `/contact`, `/book-demo`, `/talk-to-sales`, `/get-started`, `/careers`, `/changelog`, `/status`, `/blog`, `/blog/:slug`
+  - Docs: `/docs`, `/api-reference`
+  - Auth: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/onboarding`
+  - Developer Console (`/app/*`): `/app`, `/app/playground`, `/app/models`, `/app/models/:id`, `/app/arena`, `/app/requests`, `/app/requests/:id`, `/app/analytics`, `/app/costs`, `/app/routing`, `/app/cache`, `/app/api-keys`, `/app/usage`, `/app/billing`, `/app/notifications`, `/app/settings` (`/dashboard` redirects to `/app`)
+  - Admin Console (`/admin/*`): `/admin`, `/admin/teams`, `/admin/teams/:id`, `/admin/employees`, `/admin/employees/:id`, `/admin/referrals`, `/admin/models`, `/admin/policies`, `/admin/limits`, `/admin/alerts`, `/admin/audit-logs`, `/admin/api-keys`, `/admin/analytics`, `/admin/costs`, `/admin/billing`, `/admin/security`, `/admin/settings`
 
 ### 3. Practical Demonstration
-1. Open `http://localhost:5173` in Google Chrome.
-2. Open Chrome DevTools (`F12` or `Cmd + Option + I`) → **Network** tab.
-3. Click navigation items (e.g. Workspaces or DevPass). Point out that the page URL changes and data is fetched via asynchronous `fetch()` requests without reloading the HTML page.
+1. Build and start the server (`npm run build && npm start`), or run `npm run dev` + `npm run dev:client` (`:5174` proxy).
+2. Open Chrome DevTools -> **Network** tab, navigate between `/app/playground`, `/app/requests`, and `/admin/teams`, and verify asynchronous `fetch()` calls carry the `unillm_token` HTTP-only cookie with zero full-page reloads.
 
 ### 4. Likely Viva Questions & Answers
-- **Q: Why use Vanilla JavaScript instead of a framework like React or Angular?**
-  - **A**: Vanilla JS demonstrates complete mastery of DOM manipulation, event delegation, and asynchronous fetch without reliance on heavy build abstractions. *(Note: React was marked optional on our syllabus).*
-- **Q: How does the client maintain user sessions?**
-  - **A**: The server sets an `httpOnly` cookie (`unillm_token`) on authentication. The browser automatically includes this cookie in subsequent `fetch()` calls via `credentials: 'include'`, preventing XSS attacks from accessing the token.
+- **Q: Why use Context API + Vite code-splitting instead of storing session tokens in `localStorage`?**
+  - **A**: Authentication state restores authoritatively from `GET /api/auth/me` backed by an `httpOnly` JWT cookie (`unillm_token`). Storing JWTs in `localStorage` exposes them to XSS scripts, whereas `httpOnly` cookies remain inaccessible to browser JavaScript.
+- **Q: How does Express support nested React Router URLs on browser refresh?**
+  - **A**: Non-`/api` `GET` requests hit Express's SPA fallback (`server.js`), returning `client/dist/index.html` when built (or `public/index.html` fallback if unbuilt) so React Router resolves `/app/requests/:id` or `/admin/employees/:id` seamlessly.
 
 ---
 
@@ -44,9 +48,9 @@ This master checklist maps every mandatory syllabus topic directly to the UniLLM
 - **Centralized Error Handling**: 4-argument error middleware `(err, req, res, next)` catching uncaught errors and normalizing HTTP responses.
 
 ### 2. Code References
-- **Entry & Setup**: [server.js:31-70](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server.js#L31-L70)
-- **Modular Routers**: [server/routes/workspaceRoutes.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/routes/workspaceRoutes.js), [server/routes/policyRoutes.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/routes/policyRoutes.js)
-- **Centralized Error Handler**: [server.js:651-660](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server.js#L651-L660)
+- **Entry & Setup**: [server.js:31-100](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server.js#L31-L100)
+- **Modular Routers**: [server/routes/gatewayRoutes.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/routes/gatewayRoutes.js), [server/routes/workspaceRoutes.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/routes/workspaceRoutes.js), [server/routes/policyRoutes.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/routes/policyRoutes.js), [server/routes/analyticsRoutes.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/routes/analyticsRoutes.js)
+- **Centralized Error Handler**: [server.js:838-847](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server.js#L838-L847)
 - **Request Lifecycle Demo**: [server/routes/demoRoutes.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/routes/demoRoutes.js) and [server/controllers/demoController.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/controllers/demoController.js)
 
 ### 3. Practical Demonstration
@@ -149,9 +153,10 @@ This master checklist maps every mandatory syllabus topic directly to the UniLLM
 - **Authorization (AuthZ / RBAC)**: "What are you permitted to do?" Checking user roles (`owner`, `admin`, `member`) on specific routes using [server/middleware/rbac.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/middleware/rbac.js).
 
 ### 2. Code References
-- **Scrypt Hashing & Password Verification**: [server.js:81-100](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server.js#L81-L100)
-- **Token Generation**: [server.js:103-105](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server.js#L103-L105)
-- **Auth Guard Middleware**: [server/middleware/auth.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/middleware/auth.js)
+- **Scrypt Hashing & Password Verification**: [server.js:120-138](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server.js#L120-L138)
+- **Token Generation**: [server.js:141-143](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server.js#L141-L143)
+- **Auth & Gateway Guards**: [server/middleware/auth.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/middleware/auth.js), [server/middleware/apiKeyAuth.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/middleware/apiKeyAuth.js)
+- **OAuth SSO**: [server/routes/oauthRoutes.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/routes/oauthRoutes.js) (`/api/auth/oauth/google`, `/api/auth/oauth/github`)
 - **RBAC Guard Middleware**: [server/middleware/rbac.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/middleware/rbac.js)
 
 ### 3. Practical Demonstration
@@ -206,13 +211,29 @@ This master checklist maps every mandatory syllabus topic directly to the UniLLM
 
 ---
 
-## 7. Honest Implementation Disclosures & Limitations
+## Topic 7: AI Gateway, Routing, Semantic Caching & Telemetry
 
-During evaluation, explaining design decisions and acknowledging trade-offs demonstrates professional engineering maturity:
+### 1. Unified Gateway & Workspace Attribution
+- **Model Catalog**: `GET /api/v1/models` returns `MODEL_CATALOG` entries (`gemini-3.6-flash`, `gemini-3.7-flash`, `gemini-flash-latest`, `gpt-4o-mini`, `gpt-4o`) defined in [server/config/models.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/config/models.js).
+- **Completion Pipeline**: `POST /api/v1/chat/completions` ([gatewayController.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/controllers/gatewayController.js) -> [gatewayService.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/services/gatewayService.js)) validates inputs, enforces monthly budget caps, evaluates routing policies, checks semantic cache, executes provider adapters with failover, writes an `AiRequest` document in MongoDB, and broadcasts a Socket.IO `gateway:request` event.
+- **Workspace Attribution Header (`x-unillm-workspace-id`)**: In [server/middleware/apiKeyAuth.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/middleware/apiKeyAuth.js), browser sessions authenticated via `unillm_token` cookie can specify `x-unillm-workspace-id` (or `workspaceId` in body), verified strictly against `Workspace.findOne({ _id, organization_id })` so Playground and Arena traffic attributes accurately without forging another tenant's workspace.
 
-1. **Local Disk Storage for Uploads**:
-   - *Disclosure*: Document binaries and metadata reside on the local disk under `uploads/documents/`. In ephemeral cloud deployments (like AWS Lambda or stateless Docker containers replaced without persistent volume mounts), files would be lost upon container restart unless backed by persistent volumes or cloud object storage (e.g. S3).
-2. **Instance-Local WebSockets**:
-   - *Disclosure*: Socket.io real-time updates run on the single server instance. Scaling horizontally across multiple servers would require a Redis adapter (e.g. `@socket.io/redis-adapter`) to broadcast events across nodes.
-3. **Frontend Framework**:
-   - *Disclosure*: UniLLM uses vanilla JavaScript components with native DOM manipulation and CSS rather than React.js, matching the whiteboard syllabus where React was marked optional.
+### 2. Dynamic Routing, Failover & Semantic Caching
+- **Priority Routing Engine**: [server/services/routingService.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/services/routingService.js) sorts enabled `RoutingPolicy` records by ascending `priority`, matches `condition_type` (`always`, `model`, `keyword`, `request_type`), and applies `route_model` or `fallback_chain` (`action_config.target_model` + `action_config.fallback_models`). Rules are managed via `/api/policies` (`Admin` / `Owner` for writes).
+- **Semantic LRU Cache**: [server/services/cacheService.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/services/cacheService.js) hashes normalized `(model, temperature, messages)` signatures via SHA-256 and tracks per-organization hits, misses, hit rate, tokens saved, and USD saved (`GET /api/cache/metrics`, `POST /api/cache/clear`). Pass `"bypassCache": true` to force upstream inference.
+
+### 3. Analytics Filtering & Trace Lookup
+- `GET /api/analytics/overview?range=24h&workspaceId=<id>` filters overview metrics cleanly per workspace.
+- `GET /api/analytics/requests?limit=50&workspaceId=<id>` returns workspace-scoped or org-wide logs.
+- `GET /api/analytics/requests/:id` returns an individual organization-scoped `AiRequest` trace (including `workspaceId`, `workspaceName`, routing `metadata`, token breakdown, latency, cost, and cache status).
+
+---
+
+## 8. Honest Implementation Disclosures & Limitations
+
+During evaluation, explaining design decisions and acknowledging trade-offs demonstrates engineering maturity:
+
+1. **Local Disk Storage for Uploads**: Document binaries and metadata reside locally under `uploads/documents/`. Stateless containers without persistent volumes would need object storage (e.g., S3).
+2. **Instance-Local WebSockets**: Socket.IO real-time rooms run in-process; multi-node horizontal scaling would require a Redis adapter.
+3. **Frontend Architecture & Legacy Fallback**: The active UI is a built **React 19 + Vite + Tailwind CSS v4** SPA (`client/`), while legacy Vanilla JS files in `public/` remain intact as an unbuilt fallback if `client/dist/index.html` is removed.
+4. **Sandbox / Preview Behaviors**: Prepaid credit checkout (`BillingPage.jsx`), external alert sinks (`AdminAlertsPage.jsx`, `NotificationsPage.jsx`), SAML/SIEM preview toggles (`AdminSecurityPage.jsx`), and public contact/demo forms (`ContactFormsPages.jsx`) operate as frontend preview UI controls. OTP codes print to the Node terminal in non-production mode rather than sending SMTP emails, providers return synthetic completions if upstream `GEMINI_API_KEY`/`OPENAI_API_KEY` credentials are absent, and `PlaygroundPage.jsx` uses client-side smooth text reveal on JSON gateway responses rather than chunked SSE streams.

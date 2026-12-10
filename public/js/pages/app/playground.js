@@ -5,7 +5,7 @@ import { router } from "../../router.js?v=2";
 
 export function appPlayground() {
   const models = apiService.getModels();
-  
+
   return `
     <div class="flex flex-col gap-4 animate-fade-in-up font-sans text-[#EDEDED] h-[calc(100vh-120px)] min-h-[640px]">
       
@@ -284,7 +284,7 @@ export function bindAppPlayground() {
   const sessionsList = document.getElementById("playground-sessions-list");
   const newChatBtn = document.getElementById("new-chat-btn");
   const clearConvBtn = document.getElementById("clear-conv-btn");
-  
+
   // Quick Prompt Buttons
   document.querySelectorAll(".quick-prompt-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -301,7 +301,7 @@ export function bindAppPlayground() {
   tempSlider?.addEventListener("input", (e) => {
     if (tempLbl) tempLbl.innerText = e.target.value;
   });
-  
+
   const tokensSlider = document.getElementById("play-tokens-slider");
   const tokensLbl = document.getElementById("play-tokens-lbl");
   tokensSlider?.addEventListener("input", (e) => {
@@ -426,7 +426,7 @@ export function bindAppPlayground() {
           if (hasContent) return parsed;
         }
       }
-    } catch (_) {}
+    } catch (_) { }
     const defaults = getDefaultSessions();
     saveSessions(defaults);
     return defaults;
@@ -435,11 +435,19 @@ export function bindAppPlayground() {
   const saveSessions = (data) => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (_) {}
+    } catch (_) { }
   };
 
   let sessions = loadSessions();
   let activeSessionId = sessions[0]?.id || `session_${Date.now()}`;
+
+  const escapeHtml = (str) =>
+    String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
 
   const resetTelemetry = () => {
     if (latencyStat) latencyStat.innerText = "-";
@@ -516,9 +524,7 @@ export function bindAppPlayground() {
       if (m.role === 'user') {
         return `
           <div class="flex justify-end">
-            <div class="max-w-[85%] bg-white/[0.06] border border-white/15 rounded-xl rounded-tr-sm px-4 py-3 text-xs text-white leading-relaxed font-sans shadow-sm whitespace-pre-wrap break-words">
-              ${m.content.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
-            </div>
+            <div class="max-w-[85%] bg-white/[0.06] border border-white/15 rounded-xl rounded-tr-sm px-4 py-3 text-xs text-white leading-relaxed font-sans shadow-sm whitespace-pre-wrap break-words">${escapeHtml(m.content)}</div>
           </div>
         `;
       } else {
@@ -528,7 +534,7 @@ export function bindAppPlayground() {
               ✦
             </div>
             <div class="max-w-[85%] glass-card border border-white/[0.08] rounded-xl rounded-tl-sm px-4 py-3 text-xs text-[#EDEDED] leading-relaxed font-sans shadow-sm">
-              <div class="stream-text whitespace-pre-wrap break-words leading-relaxed font-sans text-xs text-[#EDEDED] select-text">${m.content.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+              <div class="stream-text whitespace-pre-wrap break-words leading-relaxed font-sans text-xs text-[#EDEDED] select-text">${escapeHtml(m.content)}</div>
             </div>
           </div>
         `;
@@ -565,14 +571,13 @@ export function bindAppPlayground() {
 
       return `
         <div class="group relative flex items-center">
-          <button class="chat-session-item w-full text-left p-2.5 rounded-lg text-xs transition-all flex flex-col gap-0.5 pr-8 ${
-            isActive 
-              ? 'bg-white/[0.08] border border-white/20 shadow-sm' 
-              : 'hover:bg-white/[0.03] border border-transparent hover:border-white/10'
-          }" data-id="${s.id}">
+          <button class="chat-session-item w-full text-left p-2.5 rounded-lg text-xs transition-all flex flex-col gap-0.5 pr-8 ${isActive
+          ? 'bg-white/[0.08] border border-white/20 shadow-sm'
+          : 'hover:bg-white/[0.03] border border-transparent hover:border-white/10'
+        }" data-id="${s.id}">
             <div class="flex items-center justify-between gap-1">
               <span class="font-medium truncate ${isActive ? 'text-white' : 'text-[#8A8F98] group-hover:text-white'}">
-                ${s.title || "New Conversation"}
+                ${escapeHtml(s.title || "New Conversation")}
               </span>
               ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>' : ''}
             </div>
@@ -696,13 +701,6 @@ export function bindAppPlayground() {
     createNewChat();
   });
 
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("#new-chat-btn")) {
-      e.preventDefault();
-      createNewChat();
-    }
-  });
-
   const resetSettingsBtn = document.getElementById("reset-settings-btn");
   resetSettingsBtn?.addEventListener("click", () => {
     if (tempSlider) {
@@ -713,6 +711,10 @@ export function bindAppPlayground() {
       tokensSlider.value = "1024";
       if (tokensLbl) tokensLbl.innerText = "1024";
     }
+    const toggleStream = document.getElementById("toggle-stream");
+    if (toggleStream) toggleStream.checked = true;
+    const toggleCache = document.getElementById("toggle-cache");
+    if (toggleCache) toggleCache.checked = true;
     const sysPrompt = document.getElementById("play-sys-prompt");
     if (sysPrompt) sysPrompt.value = "";
     components.renderToast("info", "Settings reset to defaults.");
@@ -742,6 +744,7 @@ export function bindAppPlayground() {
 
   playFileInput?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
@@ -798,7 +801,7 @@ export function bindAppPlayground() {
 
     // Save user message to session
     currentSession.messages.push({ role: 'user', content: finalPrompt });
-    
+
     // Ensure active session is at top of sessions history list
     const sIndex = sessions.findIndex(s => s.id === currentSession.id);
     if (sIndex > 0) {
@@ -822,9 +825,7 @@ export function bindAppPlayground() {
     const userCard = document.createElement("div");
     userCard.className = "flex justify-end";
     userCard.innerHTML = `
-      <div class="max-w-[85%] bg-white/[0.06] border border-white/15 rounded-xl rounded-tr-sm px-4 py-3 text-xs text-white leading-relaxed font-sans shadow-sm whitespace-pre-wrap break-words">
-        ${prompt.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
-      </div>
+      <div class="max-w-[85%] bg-white/[0.06] border border-white/15 rounded-xl rounded-tr-sm px-4 py-3 text-xs text-white leading-relaxed font-sans shadow-sm whitespace-pre-wrap break-words">${escapeHtml(finalPrompt)}</div>
     `;
     feed.appendChild(userCard);
     input.value = "";
@@ -861,7 +862,7 @@ export function bindAppPlayground() {
     let isFirstChunk = true;
 
     // Execute request via real Gateway Proxy
-    activeAbort = await apiService.runCompletion(prompt, systemPrompt, modelId, (chunk, requestTraceObj) => {
+    activeAbort = await apiService.runCompletion(finalPrompt, systemPrompt, modelId, (chunk, requestTraceObj) => {
       if (chunk) {
         if (isFirstChunk) {
           textContainer.textContent = "";
@@ -873,7 +874,7 @@ export function bindAppPlayground() {
       } else if (requestTraceObj) {
         activeAbort = null;
         if (submitBtn) submitBtn.disabled = false;
-        
+
         applyTelemetry(requestTraceObj);
 
         // Save assistant message with telemetry to session

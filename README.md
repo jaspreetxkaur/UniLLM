@@ -1,111 +1,136 @@
 # UniLLM — Unified AI Gateway & Management Platform
 
 [![Node.js Version](https://img.shields.io/badge/Node.js-%3E%3D20.0.0-339933?logo=node.js)](https://nodejs.org/)
-[![Database](https://img.shields.io/badge/Database-MongoDB%20via%20Mongoose-47A248?logo=mongodb)](https://www.mongodb.com/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?logo=tailwindcss)](https://tailwindcss.com/)
 [![Express](https://img.shields.io/badge/Framework-Express.js%204.21-000000?logo=express)](https://expressjs.com/)
-[![Architecture](https://img.shields.io/badge/Frontend-Vanilla%20JS%20SPA-F7DF1E?logo=javascript)](./public)
+[![Database](https://img.shields.io/badge/Database-MongoDB%20via%20Mongoose-47A248?logo=mongodb)](https://www.mongodb.com/)
+[![Socket.IO](https://img.shields.io/badge/Realtime-Socket.IO-010101?logo=socket.io)](https://socket.io/)
 
-UniLLM is an enterprise-grade AI gateway and governance platform that provides a single OpenAI-compatible ingress endpoint to route, balance, monitor, and safeguard requests across upstream LLM providers (Google Gemini, OpenAI, Anthropic, and local endpoints).
-
----
-
-## 🏛️ System Architecture
-
-```
-                      ┌──────────────────────────────────────────────┐
-                      │          Client Applications & SDKs           │
-                      │       (Python, Node.js, cURL, REST API)      │
-                      └──────────────────────┬───────────────────────┘
-                                             │ HTTP / Authorization: Bearer <YOUR_API_KEY>
-                                             ▼
-                      ┌──────────────────────────────────────────────┐
-                      │              UniLLM Edge Gateway             │
-                      │  - API Key Validation & Workspace Scoping    │
-                      │  - Rate Limiting & Budget Controls           │
-                      │  - Semantic & SHA-256 Response Caching       │
-                      │  - Dynamic Fallback & Circuit Breaking       │
-                      └──────┬───────────────────────┬───────────────┘
-                             │                       │
-              ┌──────────────┴────────┐     ┌────────┴──────────────┐
-              ▼                       ▼     ▼                       ▼
-    ┌──────────────────┐    ┌──────────────────┐  ┌──────────────────┐
-    │  OpenAI Provider │    │  Gemini Provider │  │ Custom Endpoints │
-    │ (GPT-4o, o1, etc)│    │ (Flash, Pro, etc)│  │  (vLLM, Ollama)  │
-    └──────────────────┘    └──────────────────┘  └──────────────────┘
-              │                       │                     │
-              └──────────────┬────────┴─────────────────────┘
-                             ▼
-                      ┌──────────────────────────────────────────────┐
-                      │          Persistence & Observability         │
-                      │  - MongoDB (Users, Workspaces, Keys, Logs)   │
-                      │  - Realtime Telemetry via Socket.IO          │
-                      │  - Audit Trails & Latency Waterfalls         │
-                      └──────────────────────────────────────────────┘
-```
+UniLLM is an enterprise-oriented AI gateway and multi-tenant governance platform providing an OpenAI-compatible ingress endpoint (`/api/v1/chat/completions`) to route, cache, monitor, and safeguard completions across supported upstream LLM providers (Google Gemini and OpenAI) with a React 19 + Vite + Tailwind CSS v4 control plane and an Express + MongoDB + Socket.IO backend.
 
 ---
 
-## 📁 Repository Structure
+## System Architecture
 
+```text
+                      +----------------------------------------------+
+                      |    React 19 Control Plane & External SDKs    |
+                      | (React Router v7, Context API, Recharts UI)  |
+                      +----------------------+-----------------------+
+                                             | HTTP-only JWT Cookie (unillm_token)
+                                             | OR Bearer API Key + x-unillm-workspace-id
+                                             v
+                      +----------------------------------------------+
+                      |          UniLLM Express Gateway (:5173)      |
+                      |  - Dual Auth (API Key / Session JWT) & RBAC  |
+                      |  - Rate Limiting & Monthly Spend Guardrails  |
+                      |  - Priority Routing & Provider Failover Chain|
+                      |  - SHA-256 Semantic LRU Cache                |
+                      +------+-------------------------------+-------+
+                             |                               |
+                             v                               v
+                   +-------------------+           +-------------------+
+                   |  Gemini Provider  |           |  OpenAI Provider  |
+                   | (Flash models)    |           | (GPT-4o / Mini)   |
+                   +---------+---------+           +---------+---------+
+                             |                               |
+                             +---------------+---------------+
+                                             v
+                      +----------------------------------------------+
+                      |          Persistence & Observability         |
+                      |  - MongoDB + Mongoose ODM (9 Core Models)    |
+                      |  - Socket.IO Workspace/Org Event Streams     |
+                      |  - Trace Inspection & Multer Workspace Files |
+                      +----------------------------------------------+
 ```
+
+When `client/dist/index.html` is present (generated via `npm run build`), Express serves the built React SPA and routes all non-`/api` browser URLs to `client/dist/index.html`. If `client/dist/index.html` is absent, Express preserves the legacy Vanilla JS SPA under `public/` as an unbuilt fallback.
+
+---
+
+## Technology Stack
+
+### Frontend (`client/`)
+- **React 19** (`^19.1.0`) & **React DOM 19**
+- **Vite** (`@vitejs/plugin-react` `^4.5.0`)
+- **Tailwind CSS v4** (`^4.1.7` via `@tailwindcss/vite`)
+- **React Router DOM** (`^7.6.0`) with protected and admin route guards
+- **Context API**: `AuthContext`, `WorkspaceContext`, `RealtimeContext`, `ThemeContext`, `ToastContext`
+- **Charts & Icons**: **Recharts** (`^2.15.3`) and **Lucide React** (`^0.511.0`)
+- **Real-Time Client**: **Socket.IO Client** (`^4.8.1`)
+- **Testing**: **Vitest** (`^3.1.4`), **@testing-library/react**, **@testing-library/jest-dom**, **jsdom**
+
+### Backend (`server.js` & `server/`)
+- **Node.js** (`>=20.0.0`, ES Modules via `"type": "module"`)
+- **Express.js** (`^4.21.2`) with Helmet-style headers, rate limiting (`express-rate-limit`), and cookie parsing
+- **MongoDB & Mongoose** (`^9.11.3`) across 9 schemas (`User`, `Organization`, `OrganizationMember`, `Workspace`, `ApiKey`, `AiRequest`, `OrganizationBudget`, `AuditLog`, `RoutingPolicy`)
+- **Real-Time**: **Socket.IO** (`^4.8.4`) authenticated via the `unillm_token` HTTP-only cookie
+- **Security & Uploads**: `crypto.scryptSync` salted password hashing, HMAC-SHA256 JWTs, SHA-256 hashed API keys, Google/GitHub OAuth SSO, and **Multer** (`^2.5.0`) workspace document uploads
+
+---
+
+## Repository Structure
+
+```text
 UniLLM/
-├── server.js                      # Main Express server entry point & auth endpoints
+├── server.js                      # Main Express entry point, auth APIs, SPA fallback
+├── package.json                   # Backend dependencies and workspace lifecycle scripts
+├── .env.example                   # Environment variable template
+├── client/                        # React 19 + Vite + Tailwind CSS v4 frontend
+│   ├── index.html
+│   ├── package.json               # Frontend dependencies, Vite build, and Vitest scripts
+│   ├── vite.config.js             # Vite dev server (:5174) proxying /api & /socket.io -> :5173
+│   ├── public/                    # Static SVG brand assets
+│   └── src/
+│       ├── context/               # Auth, Workspace, Realtime, Theme, Toast providers
+│       ├── services/              # Centralized fetch API wrapper & domain services
+│       ├── layouts/               # PublicLayout, DocsLayout, AuthLayout, AppLayout, AdminLayout
+│       ├── routes/                # AppRoutes, ProtectedRoute, AdminRoute, PublicOnlyRoute
+│       ├── components/            # Common UI (Modal, ConfirmDialog, DataTable), Charts, Navigation
+│       ├── pages/                 # Public, Docs, Auth, Developer Console (/app), Admin (/admin)
+│       └── test/                  # Vitest + Testing Library unit/component tests
 ├── server/
-│   ├── config/                    # Database connections (mongo.js, models.js)
-│   ├── controllers/               # Route controllers (gateway, keys, team, etc.)
-│   ├── middleware/                # Auth, apiKeyAuth, RBAC, rateLimiter, upload
-│   ├── models/                    # Mongoose schemas (User, Workspace, ApiKey, etc.)
-│   ├── providers/                 # Upstream AI adapters (OpenAI, Gemini, Factory)
-│   ├── realtime/                  # Socket.IO live stream engine
-│   ├── routes/                    # Express modular route definitions
-│   ├── services/                  # Business logic (gateway, routing, cache, audit)
-│   └── utils/                     # Error normalizers and input validators
-├── public/                        # Single Page Application (Zero-build Vanilla JS)
-│   ├── index.html                 # Main SPA entry point
-│   ├── css/style.css              # Custom styling & animations
-│   └── js/
-│       ├── router.js              # Client-side hash/history router
-│       ├── components.js          # Shared UI navigation & layouts (App, Docs, Public)
-│       ├── apiService.js          # Client-side API client & mock fallbacks
-│       └── pages/                 # Modular page views (app, admin, auth, docs, public)
-├── scripts/                       # Migration scripts, test suites & demo helpers
-│   ├── demo-node-core.js          # Node.js core event loop & lifecycle demo
-│   ├── migrate-pg-to-mongo.js     # Historical PostgreSQL-to-MongoDB migration script
-│   └── test-phase*.js             # Automated blackbox and integration test suites
-├── docs/                          # Faculty Evaluation Documentation
-│   ├── PROFESSOR_EVALUATION_CHECKLIST.md  # Detailed curriculum & syllabus compliance
-│   ├── POSTMAN_EVALUATION_GUIDE.md        # API collection & request payloads
-│   └── NODE_CORE_AND_DEBUGGING_GUIDE.md   # Node.js internals & lifecycle hooks
-└── backups/                       # Baseline migration records & verification reports
+│   ├── config/                    # MongoDB connector (mongo.js) & model pricing catalog (models.js)
+│   ├── controllers/               # Gateway, keys, workspaces, analytics, policies, team, documents
+│   ├── middleware/                # JWT auth, API key + workspace resolution, RBAC, Multer upload, limiter
+│   ├── models/                    # 9 Mongoose schemas
+│   ├── providers/                 # Gemini & OpenAI adapters + provider factory
+│   ├── realtime/                  # Socket.IO server setup & room emitters
+│   ├── routes/                    # Modular Express routers (/api/v1, /api/keys, /api/workspaces, etc.)
+│   ├── services/                  # Gateway orchestration, priority routing, LRU cache, audit & telemetry
+│   └── utils/                     # Input schema validators & error normalizer
+├── public/                        # Legacy Vanilla JS SPA (retained as fallback when unbuilt)
+├── scripts/                       # Node core demo & integration verification scripts
+└── docs/                          # Evaluation checklist, Postman/API guide & Node internals guide
 ```
 
 ---
 
-## 🚀 Quickstart & Installation
+## Installation & Setup
 
 ### Prerequisites
-
 - **Node.js**: `>= 20.0.0`
-- **MongoDB**: `>= 6.0` (running locally on `mongodb://127.0.0.1:27017` or via MongoDB Atlas)
-- **API Keys**: Google Gemini API key or OpenAI API key (optional for mocked routing)
+- **MongoDB**: Local MongoDB (`mongodb://127.0.0.1:27017/unillm`) or MongoDB Atlas URI
+- **Upstream Keys (Optional)**: `GEMINI_API_KEY` and/or `OPENAI_API_KEY` (when absent, backend providers fall back gracefully to synthetic responses for offline testing)
 
 ### 1. Clone & Install Dependencies
 
 ```bash
-git clone https://github.com/jaspreetkaur0987/UniLLM.git
+git clone https://github.com/jaspreetxkaur/UniLLM.git
 cd UniLLM
 npm install
+npm --prefix client install
 ```
 
 ### 2. Configure Environment
-
-Copy the example configuration:
 
 ```bash
 cp .env.example .env
 ```
 
-Ensure `.env` contains:
+Update `.env` with your local or deployment configuration:
 
 ```env
 PORT=5173
@@ -116,69 +141,73 @@ GEMINI_API_KEY=your_gemini_key_here
 OPENAI_API_KEY=your_openai_key_here
 ```
 
-### 3. Start the Server
+---
+
+## Development & Production Commands
+
+All commands below map directly to [`package.json`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/package.json) and [`client/package.json`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/package.json).
+
+### Development Mode (Hot Reload)
+Run the Express backend (`:5173`) and Vite React dev server (`:5174`, proxying `/api` and `/socket.io` to `:5173`) in separate terminals:
 
 ```bash
+# Terminal 1 — Express API + MongoDB + Socket.IO (:5173)
+npm run dev
+
+# Terminal 2 — React + Vite HMR dev server (:5174)
+npm run dev:client
+```
+
+Open [http://localhost:5174](http://localhost:5174) for live frontend development.
+
+### Production Build & Execution (Single Port `:5173`)
+
+Build the React bundle into `client/dist/` and start Express:
+
+```bash
+npm run build
 npm start
 ```
 
-Or run with automatic restarts during development:
+Open [http://localhost:5173](http://localhost:5173). Optionally preview the built Vite static bundle in isolation on Vite's preview server via:
 
 ```bash
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
----
-
-## 🧪 Testing & Verification
-
-Run the automated integration and regression test suite:
-
-```bash
-npm test
-```
-
-Run the Node.js Core and Event Loop demonstration:
-
-```bash
-npm run demo:node
-```
-
-Run syntax checks across the entire codebase:
-
-```bash
-node -e '
-const fs = require("fs"), { execSync } = require("child_process");
-function check(d) {
-  for (const f of fs.readdirSync(d)) {
-    if (f === "node_modules" || f === ".git") continue;
-    const p = d + "/" + f;
-    if (fs.statSync(p).isDirectory()) check(p);
-    else if (f.endsWith(".js") || f.endsWith(".mjs")) execSync(`node --check "${p}"`);
-  }
-}
-check(".");
-console.log("All JavaScript files passed syntax verification!");
-'
+npm run preview
 ```
 
 ---
 
-## 🎓 Faculty Evaluation References
+## Testing & Verification
 
-For academic evaluations, code walkthroughs, and viva preparations, refer to the documentation in [`docs/`](./docs):
-
-- **[`docs/PROFESSOR_EVALUATION_CHECKLIST.md`](./docs/PROFESSOR_EVALUATION_CHECKLIST.md)**: Comprehensive map of project features against evaluation criteria (Authentication, Multitenancy, Routing, DB Schemas, Error Handling).
-- **[`docs/POSTMAN_EVALUATION_GUIDE.md`](./docs/POSTMAN_EVALUATION_GUIDE.md)**: Ready-to-run API specifications and payload samples.
-- **[`docs/NODE_CORE_AND_DEBUGGING_GUIDE.md`](./docs/NODE_CORE_AND_DEBUGGING_GUIDE.md)**: Node.js runtime mechanics, event loop profiling, and memory management.
+1. **Frontend Unit & Component Tests (Vitest + React Testing Library + JSDOM)**:
+   ```bash
+   npm run test:client
+   ```
+2. **Backend & Live API Integration Suites** *(requires MongoDB and `npm start` / `node server.js` running on port `5173`)*:
+   ```bash
+   npm test
+   ```
+   Executes `test_workspace_keys.mjs`, `scripts/test-phase12-routing.js`, `scripts/test-phase15-blackbox.js`, and `scripts/test-phase16b-frontend-integration.js`.
+3. **Node.js Core HTTP/URL & CommonJS Interop Demonstration**:
+   ```bash
+   npm run demo:node
+   ```
+4. **Backend ESM Syntax Check**:
+   ```bash
+   for f in server.js server/**/*.js; do node --check "$f"; done
+   ```
 
 ---
 
-## 🔒 Security & Privacy
+## Honest Scope & Preview Modules
 
-- **Password Hashing**: Cryptographic `scrypt` hashing with unique per-user salts and timing-safe comparisons.
-- **JWT Authorization**: HTTP-only session cookies with role-based access control (RBAC).
-- **API Key Vault**: Virtual keys are hashed with `SHA-256`; secret tokens are only shown once upon creation.
-- **Tenant Isolation**: Strict workspace-level data scoping across all database queries.
+- **Live Backend-Persisted Features**: Signup/OTP verification, JWT HTTP-only cookie login & session restoration (`/api/auth/me`), Google/GitHub OAuth SSO, Workspaces CRUD, Knowledge Base Multer uploads/downloads, API Keys creation & revocation, Gateway completions (`/api/v1/chat/completions`) & model catalog (`/api/v1/models`), Priority routing & fallback chains (`/api/policies`), Semantic cache (`/api/cache/*`), Organization/Member spend caps (`/api/organization/budget`, `/api/team/*`), Telemetry analytics & individual request trace lookup (`/api/analytics/overview`, `/api/analytics/requests/:id`), Referrals, and Audit Logs.
+- **UI Sandbox / Preview Components**: Prepaid billing top-ups ([`BillingPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/billing/BillingPage.jsx)), external Slack/PagerDuty alert sinks ([`AdminAlertsPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/admin/AdminAlertsPage.jsx), [`NotificationsPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/notifications/NotificationsPage.jsx)), SAML/SIEM switches ([`AdminSecurityPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/admin/AdminSecurityPage.jsx)), and marketing lead forms ([`ContactFormsPages.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/public/ContactFormsPages.jsx)) are client-side previews. Signup/reset OTP codes print to the Node server console in non-production mode without external SMTP. `POST /api/v1/chat/completions` returns JSON payloads rather than chunked SSE streams; the Playground uses smooth client-side reveal for display.
+
+---
+
+## Faculty Evaluation References
+
+- **[`docs/PROFESSOR_EVALUATION_CHECKLIST.md`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/PROFESSOR_EVALUATION_CHECKLIST.md)**: Syllabus mapping, React architecture, Auth/RBAC, routing/failover, semantic caching, Multer, MongoDB/Mongoose, and viva Q&A.
+- **[`docs/POSTMAN_EVALUATION_GUIDE.md`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/POSTMAN_EVALUATION_GUIDE.md)**: Verified HTTP API contracts, workspace attribution headers, analytics filters, trace endpoints, and SQL vs. NoSQL reference.
+- **[`docs/NODE_CORE_AND_DEBUGGING_GUIDE.md`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/NODE_CORE_AND_DEBUGGING_GUIDE.md)**: Node.js core runtime, ESM/CJS interop, debugging, and root + client package management.

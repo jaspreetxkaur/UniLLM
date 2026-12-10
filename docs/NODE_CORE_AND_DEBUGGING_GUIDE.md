@@ -136,7 +136,7 @@ Nodemon monitors files in the project directory. When any backend JavaScript fil
 
 ## 5. Package Management in Node.js (`package.json`)
 
-Inspect [package.json](file:///Users/jaspreetkaur0987/Desktop/UniLLM/package.json):
+Inspect [package.json](file:///Users/jaspreetkaur0987/Desktop/UniLLM/package.json) and [client/package.json](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/package.json):
 
 ```json
 {
@@ -146,20 +146,33 @@ Inspect [package.json](file:///Users/jaspreetkaur0987/Desktop/UniLLM/package.jso
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "preview": "npm --prefix client run preview",
     "demo:node": "node scripts/demo-node-core.js",
-    "test": "node test_workspace_keys.mjs ..."
+    "test:client": "npm --prefix client test",
+    "test": "node test_workspace_keys.mjs && node scripts/test-phase12-routing.js && node scripts/test-phase15-blackbox.js && node scripts/test-phase16b-frontend-integration.js"
   },
   "dependencies": {
+    "@google/genai": "^2.19.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.4.2",
     "express": "^4.21.2",
+    "express-rate-limit": "^8.7.0",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.3",
     "multer": "^2.5.0",
-    "jsonwebtoken": "^9.0.3"
+    "openai": "^7.8.0",
+    "pg": "^8.23.0",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
   }
 }
 ```
+
+> **React Frontend Manifest (`client/package.json`)**: Frontend dependencies (`react`, `react-dom`, `react-router-dom`, `recharts`, `lucide-react`, `socket.io-client`) and build/test tooling (`vite`, `@tailwindcss/vite`, `vitest`, `@testing-library/react`) are isolated inside [client/package.json](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/package.json). Run `npm run dev:client` (`:5174`) alongside `npm run dev` (`:5173`) during active UI development, or `npm run build && npm start` to serve the compiled React bundle from Express on `:5173`.
 
 ### Explanation of Core Concepts:
 1. **Manifest File (`package.json`)**:

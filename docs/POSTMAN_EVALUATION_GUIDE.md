@@ -542,3 +542,91 @@ UniLLM is an AI Gateway that routes LLM requests and tracks token analytics, rou
    - **Routing Policies**: LLM fallback lists and tier routing rules (`routing_policies`) contain nested arrays of model names (`['gpt-4o', 'claude-3-5-sonnet', 'gemini-1.5-pro']`). In SQL, this requires an intermediate join table; in MongoDB, it is an embedded array queried with index efficiency.
 2. **Where Relational Concepts Are Still Preserved via Mongoose ODM**:
    - In [server/models/](file:///Users/jaspreetkaur0987/Desktop/UniLLM/server/models/), Mongoose provides structured schemas, validation, default values, and compound indexes (`workspaceSchema.index({ organization_id: 1, is_default: -1 })`), giving UniLLM the discipline of relational modeling combined with the high-throughput performance of a document database.
+
+---
+
+## 7. AI Gateway, Routing Policies, Semantic Cache & Analytics
+
+### 7.1 List Registered Gateway Models
+- **Method**: `GET`
+- **Path**: `{{base_url}}/api/v1/models`
+- **Auth**: Public
+- **Expected Response (`200 OK`)**: Returns registered models from `MODEL_CATALOG` (`id`, `name`, `provider`, `inputCostPer1M`, `outputCostPer1M`, `contextWindow`, `default`) under `data` and `models`.
+
+---
+
+### 7.2 Unified Chat Completion (with Workspace Attribution)
+- **Method**: `POST`
+- **Path**: `{{base_url}}/api/v1/chat/completions`
+- **Headers**:
+  - `Content-Type: application/json`
+  - **Authentication (either)**: `Authorization: Bearer <API_KEY>` **or** HTTP-only cookie `unillm_token`
+  - **Optional Header (for cookie-authenticated sessions)**: `x-unillm-workspace-id: {{workspace_id}}` *(strictly validated against the caller's `organization_id`)*
+- **Body (raw JSON)**:
+  ```json
+  {
+    "model": "gemini-3.6-flash",
+    "temperature": 0.7,
+    "max_tokens": 512,
+    "bypassCache": false,
+    "messages": [
+      { "role": "user", "content": "Explain how priority failover works." }
+    ]
+  }
+  ```
+- **Response Highlights (`200 OK`)**: Standard OpenAI `choices` and `usage` objects plus `unillm_telemetry` (`requestId`, `provider`, `latencyMs`, `costUsd`, `cacheStatus`, `isFallback`, `policyId`, `policyName`).
+
+---
+
+### 7.3 Analytics Filtering & Individual Request Trace
+- **Overview (Workspace-Filtered)**:
+  `GET {{base_url}}/api/analytics/overview?range=24h&workspaceId={{workspace_id}}`
+  Returns KPI aggregates (`totalRequests`, `totalTokens`, `totalSpend`, `averageLatency`, `successfulRequests`, `failedRequests`, `cacheHitRate`, `latencyHistory`, `spendByProvider`, `recentRequests`). `workspaceId` is optional; omit for organization-wide totals.
+- **Request Logs (Workspace-Filtered)**:
+  `GET {{base_url}}/api/analytics/requests?limit=50&workspaceId={{workspace_id}}`
+- **Single Request Trace Inspection**:
+  `GET {{base_url}}/api/analytics/requests/:id`
+  Returns the single organization-scoped telemetry record (`id`, `model`, `provider`, token counts, `cost`, `latency`, `status`, `cache`, `isFallback`, `metadata`, `user`, `keyName`, `workspaceId`, `workspaceName`). Returns `404` if absent or owned by another organization.
+- **Cost Breakdown**:
+  `GET {{base_url}}/api/analytics/costs`
+
+---
+
+### 7.4 Dynamic Routing & Failover Policies
+- **List Policies**: `GET {{base_url}}/api/policies` (Authenticated)
+- **Get Single Policy**: `GET {{base_url}}/api/policies/:id` (Authenticated)
+- **Create Policy** *(Requires `owner` or `admin`)*: `POST {{base_url}}/api/policies`
+  ```json
+  {
+    "name": "Keyword Coding Failover",
+    "description": "Route code prompts with multi-provider backup",
+    "enabled": true,
+    "priority": 10,
+    "condition_type": "keyword",
+    "condition_config": { "keywords": ["sql", "typescript"] },
+    "action_type": "fallback_chain",
+    "action_config": {
+      "target_model": "gemini-3.6-flash",
+      "fallback_models": ["gpt-4o-mini"]
+    }
+  }
+  ```
+- **Update / Delete / Toggle** *(Requires `owner` or `admin`)*:
+  `PUT /api/policies/:id`, `DELETE /api/policies/:id`, `POST /api/policies/:id/toggle`
+
+---
+
+### 7.5 Semantic Cache Metrics & Purge
+- **Cache Metrics**: `GET {{base_url}}/api/cache/metrics` -> Returns `entriesCount`, `maxCapacity`, `cacheHits`, `cacheMisses`, `hitRate`, `totalTokensSaved`, `totalDollarsSaved`.
+- **Purge Organization Cache**: `POST {{base_url}}/api/cache/clear`
+
+---
+
+## 8. Organization Administration, Keys, Budgets & OAuth
+
+- **API Keys**: `GET /api/keys`, `POST /api/keys` (`{ name, workspaceId }`), `POST /api/keys/:id/revoke` (or `DELETE /api/keys/:id`). Raw key secret is returned only once on creation; stored hashed with SHA-256.
+- **Team Members**: `GET /api/team`, `POST /api/team/invite` (`owner`/`admin`), `PUT /api/team/:memberId` (`owner`/`admin`), `DELETE /api/team/:memberId` (`owner`/`admin`).
+- **Organization Budget**: `GET /api/organization/budget`, `PUT /api/organization/budget` (`owner`/`admin`, `{ monthly_budget_usd, alert_threshold_percent, hard_limit_enabled }`).
+- **Referrals**: `GET /api/org/referral`, `POST /api/org/referral/regenerate` (`owner`/`admin`), `POST /api/org/referral/toggle` (`owner`/`admin`).
+- **Audit Logs**: `GET /api/audit-logs?limit=100`
+- **Additional Auth Endpoints**: `POST /api/auth/resend-otp`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `PUT /api/auth/profile`, Google SSO (`GET /api/auth/oauth/google`), GitHub SSO (`GET /api/auth/oauth/github`).
