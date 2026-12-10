@@ -2,9 +2,12 @@ import dotenv from 'dotenv';
 dotenv.config();
 import { connectMongo, disconnectMongo } from '../server/config/mongo.js';
 import { User } from '../server/models/index.js';
+import {
+  createMockCapturedEmailService,
+  startEphemeralTestServer
+} from './helpers/mockEmailServer.js';
 
-const PORT = process.env.PORT || 5173;
-const BASE_URL = `http://localhost:${PORT}`;
+let BASE_URL = 'http://localhost:5173';
 
 let totalPassed = 0;
 let totalFailed = 0;
@@ -56,12 +59,15 @@ async function runTests() {
   console.log('====================================================');
 
   await connectMongo();
+  const emailCapture = createMockCapturedEmailService();
+  const testServer = await startEphemeralTestServer({ emailService: emailCapture.emailService });
+  BASE_URL = testServer.baseUrl;
 
   const ts = Date.now();
   const testEmail = `frontend_test_${ts}@unillm.internal`;
   const testPassword = 'Password123!Secure';
 
-  // 1. AUTH FLOW: Signup -> Get OTP from DB -> Verify -> Login
+  // 1. AUTH FLOW: Signup -> Verify OTP from delivered email (assert hashed in DB) -> Login
   const signupRes = await request('/api/auth/signup', {
     method: 'POST',
     body: { name: 'Integration Tester', email: testEmail, password: testPassword }
@@ -69,7 +75,17 @@ async function runTests() {
   logResult('1. Auth', 'Signup API Contract', signupRes.status === 200 || signupRes.status === 201, `Status: ${signupRes.status}`);
 
   const userDoc = await User.findOne({ email: testEmail }).lean();
-  const otpCode = userDoc?.otp;
+  const otpCode = emailCapture.getLatestOtp(testEmail);
+  logResult(
+    '1. Auth',
+    'Hashed OTP Storage & Email Delivery Contract',
+    userDoc?.otp === undefined &&
+      typeof userDoc?.otp_hash === 'string' &&
+      userDoc.otp_hash.startsWith('scrypt:') &&
+      signupRes.data?.otp === undefined &&
+      Boolean(otpCode),
+    `Plaintext DB OTP absent: ${userDoc?.otp === undefined}, Hash prefix: ${userDoc?.otp_hash?.slice(0, 7)}`
+  );
 
   const verifyRes = await request('/api/auth/verify-otp', {
     method: 'POST',
@@ -215,6 +231,7 @@ async function runTests() {
   });
   logResult('11. Cleanup', 'DELETE /api/policies/:id Cleanup', deletePolicyRes.status === 200, `Deleted Policy: ${policyId}`);
 
+  await testServer.close();
   await disconnectMongo();
 
   console.log('====================================================');

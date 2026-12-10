@@ -151,7 +151,7 @@ Inspect [package.json](file:///Users/jaspreetkaur0987/Desktop/UniLLM/package.jso
     "preview": "npm --prefix client run preview",
     "demo:node": "node scripts/demo-node-core.js",
     "test:client": "npm --prefix client test",
-    "test": "node test_workspace_keys.mjs && node scripts/test-phase12-routing.js && node scripts/test-phase15-blackbox.js && node scripts/test-phase16b-frontend-integration.js"
+    "test": "node test_workspace_keys.mjs && node scripts/test-phase12-routing.js && node scripts/test-phase15-blackbox.js && node scripts/test-phase16b-frontend-integration.js && node scripts/test-otp-email-security.js"
   },
   "dependencies": {
     "@google/genai": "^2.19.0",

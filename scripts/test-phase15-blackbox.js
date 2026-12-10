@@ -2,8 +2,12 @@ import dotenv from 'dotenv';
 dotenv.config();
 import { connectMongo, disconnectMongo } from '../server/config/mongo.js';
 import { User, ApiKey, AuditLog, AiRequest, OrganizationMember } from '../server/models/index.js';
+import {
+  createMockCapturedEmailService,
+  startEphemeralTestServer
+} from './helpers/mockEmailServer.js';
 
-const BASE_URL = 'http://localhost:5173';
+let BASE_URL = 'http://localhost:5173';
 
 const results = [];
 
@@ -56,6 +60,9 @@ async function run() {
   console.log('====================================================\n');
 
   await connectMongo();
+  const emailCapture = createMockCapturedEmailService();
+  const testServer = await startEphemeralTestServer({ emailService: emailCapture.emailService });
+  BASE_URL = testServer.baseUrl;
 
   // 1. START SERVER & HEALTH CHECK
   try {
@@ -92,9 +99,21 @@ async function run() {
   });
   recordTest('2. Auth', 'Invalid OTP Rejection', '/api/auth/verify-otp', '400', String(invalidOtpRes.status), invalidOtpRes.status === 400);
 
-  // Fetch actual OTP from database for valid verification test
+  // Assert OTP is stored strictly as cryptographic hash and never exposed in response
   const userAObj = await User.findOne({ email: emailA }).lean();
-  const realOtpA = userAObj?.otp;
+  const realOtpA = emailCapture.getLatestOtp(emailA);
+  recordTest(
+    '2. Auth',
+    'OTP Stored as Hash Only (No Plaintext DB or API Leak)',
+    'MongoDB users / signup response',
+    'otp undefined, otp_hash scrypt format, delivered via email',
+    `dbOtp=${userAObj?.otp}, hashPrefix=${userAObj?.otp_hash?.slice(0, 7)}, signupOtp=${signupA.data?.otp}`,
+    userAObj?.otp === undefined &&
+      typeof userAObj?.otp_hash === 'string' &&
+      userAObj.otp_hash.startsWith('scrypt:') &&
+      signupA.data?.otp === undefined &&
+      Boolean(realOtpA)
+  );
 
   // C. Valid OTP verification
   const verifyResA = await apiRequest('/api/auth/verify-otp', {
@@ -155,10 +174,10 @@ async function run() {
     method: 'POST',
     body: { name: 'Tenant B Owner', email: emailB, password, company: 'Company B' }
   });
-  const userBObj = await User.findOne({ email: emailB }).lean();
+  const realOtpB = emailCapture.getLatestOtp(emailB);
   await apiRequest('/api/auth/verify-otp', {
     method: 'POST',
-    body: { email: emailB, otp: userBObj?.otp }
+    body: { email: emailB, otp: realOtpB }
   });
   const loginResB = await apiRequest('/api/auth/login', {
     method: 'POST',
@@ -353,7 +372,7 @@ async function run() {
     body: { name: 'Tenant A Member', email: memberEmail, password }
   });
   const memberObj = await User.findOne({ email: memberEmail }).lean();
-  const memberOtp = memberObj?.otp;
+  const memberOtp = emailCapture.getLatestOtp(memberEmail);
   await apiRequest('/api/auth/verify-otp', {
     method: 'POST',
     body: { email: memberEmail, otp: memberOtp }
@@ -482,7 +501,11 @@ async function run() {
   console.log(`FAILED: ${totalCount - passedCount}`);
   console.log(`SUCCESS RATE: ${Math.round((passedCount / totalCount) * 100)}%`);
 
+  await testServer.close();
   await disconnectMongo();
+  if (totalCount - passedCount > 0) {
+    process.exitCode = 1;
+  }
   return { passedCount, totalCount, results };
 }
 

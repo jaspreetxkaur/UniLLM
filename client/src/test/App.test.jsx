@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from '../context/ThemeContext.jsx';
 import { ToastProvider } from '../context/ToastContext.jsx';
@@ -8,6 +8,9 @@ import { WorkspaceProvider } from '../context/WorkspaceContext.jsx';
 import { ProtectedRoute } from '../routes/ProtectedRoute.jsx';
 import { AdminRoute } from '../routes/AdminRoute.jsx';
 import LoginPage from '../pages/auth/LoginPage.jsx';
+import SignupPage from '../pages/auth/SignupPage.jsx';
+import { OtpVerificationPanel, maskEmail } from '../components/auth/OtpVerificationPanel.jsx';
+import { GatewayArchitectureDiagram } from '../components/public/GatewayArchitectureDiagram.jsx';
 import ApiKeysPage from '../pages/api-keys/ApiKeysPage.jsx';
 import PlaygroundPage from '../pages/playground/PlaygroundPage.jsx';
 
@@ -347,5 +350,183 @@ describe('UniLLM React Control Plane', () => {
     );
     expect(completionCall).toBeTruthy();
     expect(completionCall[1].headers['x-unillm-workspace-id']).toBe('ws-prod');
+  });
+
+  it('masks email addresses and supports 6-digit OTP auto-focus, backspace, paste, resend countdown, and error recovery', async () => {
+    expect(maskEmail('jaspreet@unillm.io')).toBe('ja••••••@unillm.io');
+    expect(maskEmail('ab@x.io')).toBe('a••@x.io');
+
+    vi.useFakeTimers();
+    const onVerify = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Incorrect verification code. 4 attempts remaining.'))
+      .mockResolvedValueOnce(true);
+    const onResend = vi.fn().mockResolvedValue({});
+    const onBack = vi.fn();
+
+    render(
+      <OtpVerificationPanel
+        email="jaspreet@unillm.io"
+        onVerify={onVerify}
+        onResend={onResend}
+        onBack={onBack}
+        initialCooldownSeconds={2}
+      />
+    );
+
+    expect(screen.getByText('ja••••••@unillm.io')).toBeInTheDocument();
+    expect(screen.queryByText(/development mode otp/i)).not.toBeInTheDocument();
+
+    const boxes = [1, 2, 3, 4, 5, 6].map((n) =>
+      screen.getByLabelText(`Digit ${n} of 6`)
+    );
+
+    // Type digit in box 0 -> moves focus to box 1
+    fireEvent.change(boxes[0], { target: { value: '1' } });
+    expect(boxes[0]).toHaveValue('1');
+    expect(document.activeElement).toBe(boxes[1]);
+
+    // Backspace on empty box 1 -> moves focus back to box 0 and clears it
+    fireEvent.keyDown(boxes[1], { key: 'Backspace' });
+    expect(boxes[0]).toHaveValue('');
+    expect(document.activeElement).toBe(boxes[0]);
+
+    // Paste full 6-digit OTP
+    fireEvent.paste(boxes[0], {
+      clipboardData: { getData: () => '482910' }
+    });
+    expect(boxes.map((b) => b.value).join('')).toBe('482910');
+
+    // Submit invalid OTP -> displays backend error
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /verify code/i }));
+    });
+    expect(onVerify).toHaveBeenCalledWith('482910');
+    expect(screen.getByText('Incorrect verification code. 4 attempts remaining.')).toBeInTheDocument();
+
+    // Resend button disabled during cooldown, then enabled after 2s
+    const resendBtn = screen.getByRole('button', { name: /resend code in 2s/i });
+    expect(resendBtn).toBeDisabled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(2100);
+    });
+
+    const activeResendBtn = screen.getByRole('button', { name: /^resend code$/i });
+    expect(activeResendBtn).not.toBeDisabled();
+
+    await act(async () => {
+      fireEvent.click(activeResendBtn);
+    });
+    expect(onResend).toHaveBeenCalledTimes(1);
+
+    // Re-paste valid code and verify success state
+    fireEvent.paste(boxes[0], {
+      clipboardData: { getData: () => '777888' }
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /verify code/i }));
+    });
+    expect(onVerify).toHaveBeenCalledWith('777888');
+    expect(screen.getByText(/email verified cleanly/i)).toBeInTheDocument();
+
+    vi.useRealTimers();
+  });
+
+  it('completes SignupPage OTP verification without rendering a Development Mode OTP banner', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.includes('/api/auth/me')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ success: false }), {
+            status: 401,
+            headers: { 'Content-Type': 'application/json' }
+          })
+        );
+      }
+      if (target.includes('/api/auth/signup')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              success: true,
+              message: 'Signed up successfully. Please verify your OTP.',
+              otp: '123456',
+              orgContext: { preferredOrgName: 'individual' }
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        );
+      }
+      if (target.includes('/api/auth/verify-otp')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              success: true,
+              user: { id: 'u-new', name: 'Alex', email: 'alex@unillm.io', role: 'owner', org: 'Space' }
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify({ success: true, workspaces: [] }), { status: 200 }));
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/onboarding" element={<div>Onboarding Landed</div>} />
+      </Routes>,
+      { initialEntries: ['/signup'] }
+    );
+
+    fireEvent.change(await screen.findByLabelText(/full name/i), { target: { value: 'Alex Rivera' } });
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'alex@unillm.io' } });
+    fireEvent.change(screen.getByLabelText(/^password/i), { target: { value: 'StrongPass123' } });
+    fireEvent.change(screen.getByLabelText(/^confirm password$/i), { target: { value: 'StrongPass123' } });
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('al••@unillm.io')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/development mode otp/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('123456')).not.toBeInTheDocument();
+
+    const firstBox = screen.getByLabelText('Digit 1 of 6');
+    fireEvent.paste(firstBox, {
+      clipboardData: { getData: () => '123456' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: /verify security code/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Onboarding Landed')).toBeInTheDocument();
+    });
+  });
+
+  it('renders interactive GatewayArchitectureDiagram with all components, scenario tabs, and inspector updates', () => {
+    render(<GatewayArchitectureDiagram />);
+
+    for (const label of [
+      'Developer / Client',
+      'API Gateway',
+      'Auth & Key Validation',
+      'Semantic Cache',
+      'Budget Guard',
+      'Intelligent Model Router',
+      'Google Gemini',
+      'OpenAI',
+      'Response & Analytics'
+    ]) {
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    }
+
+    fireEvent.click(screen.getAllByText('Semantic Cache')[0]);
+    expect(screen.getByText(/hashes normalized model, temperature/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Provider Failover' }));
+    expect(screen.getByText(/primary gemini error triggers priority fallback/i)).toBeInTheDocument();
+
+    const toggleFlowBtn = screen.getByRole('button', { name: /pause data flow animation/i });
+    fireEvent.click(toggleFlowBtn);
+    expect(screen.getByRole('button', { name: /resume data flow animation/i })).toBeInTheDocument();
   });
 });

@@ -43,18 +43,19 @@ In Postman, create an **Environment** named `UniLLM-Local` with the following va
   ```json
   {
     "success": true,
-    "message": "Signed up successfully. Please verify your OTP.",
-    "otp": "481920",
+    "emailDelivered": true,
+    "message": "Signed up successfully. Please verify the code sent to your email.",
     "orgContext": {
       "targetRole": "owner",
       "preferredOrgName": "Mercer Labs"
     }
   }
   ```
-  *(Note: In non-production mode, the OTP code is returned in the response and printed to server console for sandbox verification).*
+  *(Note: OTPs are generated via `crypto.randomInt`, stored in MongoDB strictly as salted `scrypt` hashes in `otp_hash` with `otp_purpose`, delivered via configured transactional email (`Resend` / `SendGrid`), and never exposed in API responses or logs. Returns `503 EMAIL_NOT_CONFIGURED` or `502 EMAIL_DELIVERY_FAILED` if email dispatch fails.)*
 - **Error Cases**:
   - `400 Bad Request`: Missing name, email, or password.
   - `400 Bad Request`: Email address is already registered and verified.
+  - `502 Bad Gateway` / `503 Service Unavailable`: Email provider rejected delivery or email credentials are not configured.
 
 ---
 

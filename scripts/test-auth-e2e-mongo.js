@@ -1,6 +1,7 @@
 import { User, Organization, OrganizationMember, Workspace, ApiKey } from '../server/models/index.js';
 import { connectMongo } from '../server/config/mongo.js';
 import { keyService } from '../server/services/keyService.js';
+import { hashOtp, verifyOtpHash, clearOtpFields } from '../server/services/otpService.js';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 
@@ -40,6 +41,7 @@ async function runAuthVerification() {
     const salt = crypto.randomBytes(16).toString('hex');
     const passHash = hashPassword(testPass);
     const otp = '987654';
+    const otpHash = hashOtp(otp);
     const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
 
     const user = await User.create({
@@ -47,7 +49,8 @@ async function runAuthVerification() {
       email: testEmail,
       password_hash: passHash,
       verified: false,
-      otp,
+      otp_hash: otpHash,
+      otp_purpose: 'email_verification',
       otp_expires_at: otpExpires,
       otp_attempts: 0
     });
@@ -56,13 +59,12 @@ async function runAuthVerification() {
 
     // 2. OTP VERIFICATION & ORG AUTO-PROVISIONING
     console.log('\n👉 [2/7] Testing OTP Verification & Multi-Tenant Provisioning...');
-    if (user.otp !== otp || new Date() > user.otp_expires_at) {
+    if (!verifyOtpHash(otp, user.otp_hash) || new Date() > user.otp_expires_at) {
       throw new Error('OTP verification logic failed matching');
     }
 
     user.verified = true;
-    user.otp = null;
-    user.otp_expires_at = null;
+    clearOtpFields(user);
     await user.save();
 
     // Auto-create Organization

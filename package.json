@@ -12,7 +12,7 @@
     "preview": "npm --prefix client run preview",
     "demo:node": "node scripts/demo-node-core.js",
     "test:client": "npm --prefix client test",
-    "test": "node test_workspace_keys.mjs && node scripts/test-phase12-routing.js && node scripts/test-phase15-blackbox.js && node scripts/test-phase16b-frontend-integration.js"
+    "test": "node test_workspace_keys.mjs && node scripts/test-phase12-routing.js && node scripts/test-phase15-blackbox.js && node scripts/test-phase16b-frontend-integration.js && node scripts/test-otp-email-security.js"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -2,14 +2,24 @@
 import jwt from 'jsonwebtoken';
 import { connectMongo, disconnectMongo } from './server/config/mongo.js';
 import { User } from './server/models/index.js';
+import { startEphemeralTestServer } from './scripts/helpers/mockEmailServer.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'unillm_super_secret_jwt_key_development_2026';
-const BASE_URL = 'http://localhost:5173';
+let BASE_URL = 'http://localhost:5173';
 
 async function runTests() {
   console.log('--- STARTING WORKSPACE & API KEY INTEGRATION TEST ---');
   
   await connectMongo();
+
+  let localServer = null;
+  try {
+    const ping = await fetch(`${BASE_URL}/api/health`);
+    if (!ping.ok) throw new Error('Health check failed');
+  } catch {
+    localServer = await startEphemeralTestServer();
+    BASE_URL = localServer.baseUrl;
+  }
 
   // 1. Get verified owner user
   console.log('\n[TEST 1] Fetching verified owner user for test session...');
@@ -127,6 +137,8 @@ async function runTests() {
   }
 
   console.log('\n🎉 ALL WORKSPACE AND API KEY BACKEND TESTS PASSED SUCCESSFULLY!');
+  if (localServer) await localServer.close();
+  await disconnectMongo();
   process.exit(0);
 }
 

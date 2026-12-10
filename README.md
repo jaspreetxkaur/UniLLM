@@ -67,7 +67,7 @@ When `client/dist/index.html` is present (generated via `npm run build`), Expres
 - **Express.js** (`^4.21.2`) with Helmet-style headers, rate limiting (`express-rate-limit`), and cookie parsing
 - **MongoDB & Mongoose** (`^9.11.3`) across 9 schemas (`User`, `Organization`, `OrganizationMember`, `Workspace`, `ApiKey`, `AiRequest`, `OrganizationBudget`, `AuditLog`, `RoutingPolicy`)
 - **Real-Time**: **Socket.IO** (`^4.8.4`) authenticated via the `unillm_token` HTTP-only cookie
-- **Security & Uploads**: `crypto.scryptSync` salted password hashing, HMAC-SHA256 JWTs, SHA-256 hashed API keys, Google/GitHub OAuth SSO, and **Multer** (`^2.5.0`) workspace document uploads
+- **Security & Uploads**: `crypto.scryptSync` salted password hashing, salted `scrypt` OTP hashing (`otpService.js`) with constant-time `timingSafeEqual` comparison, strict `otp_purpose` isolation, transactional email delivery via Resend/SendGrid (`emailService.js`), HMAC-SHA256 JWTs, SHA-256 hashed API keys, Google/GitHub OAuth SSO, and **Multer** (`^2.5.0`) workspace document uploads
 
 ---
 
@@ -99,10 +99,10 @@ UniLLM/
 │   ├── providers/                 # Gemini & OpenAI adapters + provider factory
 │   ├── realtime/                  # Socket.IO server setup & room emitters
 │   ├── routes/                    # Modular Express routers (/api/v1, /api/keys, /api/workspaces, etc.)
-│   ├── services/                  # Gateway orchestration, priority routing, LRU cache, audit & telemetry
+│   ├── services/                  # Gateway orchestration, routing, LRU cache, OTP crypto, email, audit
 │   └── utils/                     # Input schema validators & error normalizer
 ├── public/                        # Legacy Vanilla JS SPA (retained as fallback when unbuilt)
-├── scripts/                       # Node core demo & integration verification scripts
+├── scripts/                       # Migrations (migrate-otp-security.js), Node core demo & test suites
 └── docs/                          # Evaluation checklist, Postman/API guide & Node internals guide
 ```
 
@@ -113,6 +113,7 @@ UniLLM/
 ### Prerequisites
 - **Node.js**: `>= 20.0.0`
 - **MongoDB**: Local MongoDB (`mongodb://127.0.0.1:27017/unillm`) or MongoDB Atlas URI
+- **Transactional Email Credentials (Required for live signup/reset OTP emails)**: Configure `EMAIL_PROVIDER` (`resend` or `sendgrid`), `RESEND_API_KEY` (or `SENDGRID_API_KEY`), and `EMAIL_FROM` in `.env` (see `.env.example`). Missing credentials or provider rejections fail closed (`503` / `502`).
 - **Upstream Keys (Optional)**: `GEMINI_API_KEY` and/or `OPENAI_API_KEY` (when absent, backend providers fall back gracefully to synthetic responses for offline testing)
 
 ### 1. Clone & Install Dependencies.
@@ -137,9 +138,23 @@ PORT=5173
 NODE_ENV=development
 MONGODB_URI=mongodb://127.0.0.1:27017/unillm
 JWT_SECRET=your_jwt_secret_key_minimum_32_characters
+EMAIL_PROVIDER=resend
+RESEND_API_KEY=re_your_resend_api_key
+EMAIL_FROM=UniLLM Security <noreply@your-verified-domain.com>
 GEMINI_API_KEY=your_gemini_key_here
 OPENAI_API_KEY=your_openai_key_here
 ```
+
+### 2b. Legacy OTP Data Migration (Idempotent)
+
+If upgrading an existing MongoDB `users` collection that previously stored plaintext `otp` fields, run the idempotent migration before serving traffic:
+
+```bash
+node scripts/migrate-otp-security.js
+```
+
+- **Requirements**: Node.js `>= 20.0.0` and reachable `MONGODB_URI` configured in `.env`.
+- **Behavior**: Invalidates any outstanding legacy plaintext `otp` values, removes the legacy `otp` field across all `users` documents, and preserves all unrelated user data.
 
 ---
 
@@ -183,16 +198,21 @@ npm run preview
    ```bash
    npm run test:client
    ```
-2. **Backend & Live API Integration Suites** *(requires MongoDB and `npm start` / `node server.js` running on port `5173`)*:
+2. **Backend & OTP Security Integration Suites** *(requires MongoDB; auth, black-box, and OTP/email tests run ephemeral loopback servers with mocked email capture)*:
    ```bash
    npm test
    ```
-   Executes `test_workspace_keys.mjs`, `scripts/test-phase12-routing.js`, `scripts/test-phase15-blackbox.js`, and `scripts/test-phase16b-frontend-integration.js`.
-3. **Node.js Core HTTP/URL & CommonJS Interop Demonstration**:
+   Executes `test_workspace_keys.mjs`, `scripts/test-phase12-routing.js`, `scripts/test-phase15-blackbox.js`, `scripts/test-phase16b-frontend-integration.js`, and `scripts/test-otp-email-security.js`.
+3. **Additional Auth Verification Helpers** *(MongoDB + mocked email transport)*:
+   ```bash
+   node scripts/test-auth-e2e-mongo.js
+   node scripts/test-live-auth-endpoints.js
+   ```
+4. **Node.js Core HTTP/URL & CommonJS Interop Demonstration**:
    ```bash
    npm run demo:node
    ```
-4. **Backend ESM Syntax Check**:
+5. **Backend ESM Syntax Check**:
    ```bash
    for f in server.js server/**/*.js; do node --check "$f"; done
    ```
@@ -202,7 +222,7 @@ npm run preview
 ## Honest Scope & Preview Modules
 
 - **Live Backend-Persisted Features**: Signup/OTP verification, JWT HTTP-only cookie login & session restoration (`/api/auth/me`), Google/GitHub OAuth SSO, Workspaces CRUD, Knowledge Base Multer uploads/downloads, API Keys creation & revocation, Gateway completions (`/api/v1/chat/completions`) & model catalog (`/api/v1/models`), Priority routing & fallback chains (`/api/policies`), Semantic cache (`/api/cache/*`), Organization/Member spend caps (`/api/organization/budget`, `/api/team/*`), Telemetry analytics & individual request trace lookup (`/api/analytics/overview`, `/api/analytics/requests/:id`), Referrals, and Audit Logs.
-- **UI Sandbox / Preview Components**: Prepaid billing top-ups ([`BillingPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/billing/BillingPage.jsx)), external Slack/PagerDuty alert sinks ([`AdminAlertsPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/admin/AdminAlertsPage.jsx), [`NotificationsPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/notifications/NotificationsPage.jsx)), SAML/SIEM switches ([`AdminSecurityPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/admin/AdminSecurityPage.jsx)), and marketing lead forms ([`ContactFormsPages.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/public/ContactFormsPages.jsx)) are client-side previews. Signup/reset OTP codes print to the Node server console in non-production mode without external SMTP. `POST /api/v1/chat/completions` returns JSON payloads rather than chunked SSE streams; the Playground uses smooth client-side reveal for display.
+- **UI Sandbox / Preview Components**: Prepaid billing top-ups ([`BillingPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/billing/BillingPage.jsx)), external Slack/PagerDuty alert sinks ([`AdminAlertsPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/admin/AdminAlertsPage.jsx), [`NotificationsPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/notifications/NotificationsPage.jsx)), SAML/SIEM switches ([`AdminSecurityPage.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/admin/AdminSecurityPage.jsx)), and marketing lead forms ([`ContactFormsPages.jsx`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/client/src/pages/public/ContactFormsPages.jsx)) are client-side previews. Signup, resend, and password-reset OTPs are stored strictly as salted `scrypt` hashes (`otp_hash`) and dispatched via `emailService.js` (`Resend` / `SendGrid`) without logging codes or returning OTPs in API responses; `POST /api/v1/chat/completions` returns JSON payloads rather than chunked SSE streams; the Playground uses smooth client-side reveal for display.
 
 ---
 
