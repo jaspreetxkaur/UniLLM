@@ -28,8 +28,13 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
-    otp: {
+    otp_hash: {
       type: String,
+      default: null
+    },
+    otp_purpose: {
+      type: String,
+      enum: ['email_verification', 'password_reset', null],
       default: null
     },
     otp_expires_at: {
