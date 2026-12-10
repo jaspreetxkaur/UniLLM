@@ -105,17 +105,6 @@ curl -i http://localhost:<PORT>/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{"model":"<model>","messages":[{"role":"user","content":"ping"}]}'
 Include the request ID from the response in bug reports so logs can be traced.
-10. Error Reference
-Code	Meaning	First thing to check
-400	Bad request	JSON body, model name, parameters
-401	Unauthenticated	Token present, valid, not expired
-403	Not permitted	Token scope, IP/model allowlist
-404	Route/model not found	URL path, model mapping
-413	Payload too large	Proxy body size limit
-429	Rate limited	Gateway vs. upstream limit
-500	Internal error	Backend logs / stack trace
-502/503/504	Upstream failure/timeout	Provider status, timeout config
-Still stuck?
 
 When opening an issue, include:
 
