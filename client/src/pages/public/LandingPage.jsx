@@ -11,11 +11,11 @@ import {
   Layers,
   Lock,
   ShieldCheck,
-  Terminal,
-  Zap
+  Terminal
 } from 'lucide-react';
 import { gatewayService } from '../../services/gatewayService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { GatewayArchitectureDiagram } from '../../components/public/GatewayArchitectureDiagram.jsx';
 
 const SDK_EXAMPLES = {
   javascript: `import OpenAI from 'openai';
@@ -167,103 +167,9 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Right: Living 3D Gateway Prism */}
-          <div className="lg:col-span-6 flex items-center justify-center relative">
-            <div className="hero-stage-viewport">
-              <div className="hero-orbital-ring hero-orbital-ring-1" />
-              <div className="hero-orbital-ring hero-orbital-ring-2" />
-
-              <svg
-                className="absolute inset-0 w-full h-full pointer-events-none z-10"
-                viewBox="0 0 540 440"
-                fill="none"
-              >
-                <line
-                  x1="90"
-                  y1="100"
-                  x2="270"
-                  y2="220"
-                  stroke="#42D6A4"
-                  strokeWidth="1.5"
-                  className="hero-svg-packet-line"
-                />
-                <line
-                  x1="450"
-                  y1="110"
-                  x2="270"
-                  y2="220"
-                  stroke="#FF7849"
-                  strokeWidth="1.5"
-                  className="hero-svg-packet-line"
-                />
-                <line
-                  x1="270"
-                  y1="220"
-                  x2="110"
-                  y2="340"
-                  stroke="#38BDF8"
-                  strokeWidth="1.5"
-                  className="hero-svg-packet-line"
-                />
-                <line
-                  x1="270"
-                  y1="220"
-                  x2="430"
-                  y2="340"
-                  stroke="#42D6A4"
-                  strokeWidth="1.5"
-                  className="hero-svg-packet-line"
-                />
-              </svg>
-
-              <div className="hero-gateway-core">
-                <div className="hero-core-prism flex flex-col items-center justify-center text-center p-5">
-                  <img src="/unillm-icon.svg" alt="UniLLM Core" className="w-11 h-11 mb-3" />
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#42D6A4]">
-                    Gateway Router
-                  </span>
-                  <span className="text-sm font-bold text-white mt-1">
-                    /api/v1/chat/completions
-                  </span>
-                  <span className="text-[10px] font-mono text-[#A6A39C] mt-1">
-                    Policy + Cache + Failover
-                  </span>
-                </div>
-                <div className="hero-prism-hull" />
-              </div>
-
-              <div className="hero-satellite-node top-10 left-4 sm:left-8">
-                <Cpu className="w-4 h-4 text-[#42D6A4]" />
-                <div className="text-[11px] font-mono">
-                  <div className="text-white font-semibold">Gemini Flash</div>
-                  <div className="text-[#A6A39C] text-[10px]">Google AI Edge</div>
-                </div>
-              </div>
-
-              <div className="hero-satellite-node top-12 right-4 sm:right-8">
-                <Zap className="w-4 h-4 text-[#FF7849]" />
-                <div className="text-[11px] font-mono">
-                  <div className="text-white font-semibold">GPT-4o / Mini</div>
-                  <div className="text-[#A6A39C] text-[10px]">OpenAI Upstream</div>
-                </div>
-              </div>
-
-              <div className="hero-satellite-node bottom-10 left-6 sm:left-12">
-                <Database className="w-4 h-4 text-sky-400" />
-                <div className="text-[11px] font-mono">
-                  <div className="text-white font-semibold">Semantic Cache</div>
-                  <div className="text-[#A6A39C] text-[10px]">SHA-256 Dedupe</div>
-                </div>
-              </div>
-
-              <div className="hero-satellite-node bottom-10 right-6 sm:right-12">
-                <ShieldCheck className="w-4 h-4 text-[#42D6A4]" />
-                <div className="text-[11px] font-mono">
-                  <div className="text-white font-semibold">Budget Guard</div>
-                  <div className="text-[#A6A39C] text-[10px]">MongoDB Ledger</div>
-                </div>
-              </div>
-            </div>
+          {/* Right: Interactive UniLLM Gateway Architecture */}
+          <div className="lg:col-span-6 w-full">
+            <GatewayArchitectureDiagram />
           </div>
         </div>
       </section>

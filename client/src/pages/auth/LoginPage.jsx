@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { authService } from '../../services/authService.js';
 import { extractErrorMessage } from '../../services/api.js';
+import { OtpVerificationPanel } from '../../components/auth/OtpVerificationPanel.jsx';
 
 export default function LoginPage() {
   const { login, verifyOtp } = useAuth();
@@ -19,9 +20,6 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [step, setStep] = useState('credentials'); // 'credentials' | 'otp'
-  const [otp, setOtp] = useState('');
-  const [devOtp, setDevOtp] = useState('');
-  const [resending, setResending] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const redirectTo = searchParams.get('redirect') || '/app';
@@ -52,12 +50,7 @@ export default function LoginPage() {
     } catch (err) {
       if (err.data?.requireOtp) {
         setStep('otp');
-        if (err.data?.otp) {
-          setDevOtp(err.data.otp);
-          toast.info(`Account pending verification. Code: ${err.data.otp}`);
-        } else {
-          toast.info('Account pending verification. Please enter your OTP.');
-        }
+        toast.info('Account pending verification. Please enter your 6-digit verification code.');
       } else {
         const msg = extractErrorMessage(err.data, err.message || 'Check your credentials.');
         setErrorMsg(msg);
@@ -68,42 +61,22 @@ export default function LoginPage() {
     }
   };
 
-  const handleOtpSubmit = async (e) => {
-    e.preventDefault();
+  const handleVerifyOtp = async (code) => {
     setErrorMsg('');
-    setSubmitting(true);
-    try {
-      const res = await verifyOtp({ email: email.trim(), otp: otp.trim() });
-      if (res?.success) {
-        toast.success('Account verified and active!');
-        navigate(redirectTo.startsWith('/') && redirectTo !== '/login' ? redirectTo : '/app', {
-          replace: true
-        });
-      }
-    } catch (err) {
-      const msg = extractErrorMessage(err.data, err.message || 'Invalid verification code.');
-      setErrorMsg(msg);
-      toast.error(msg);
-    } finally {
-      setSubmitting(false);
+    const res = await verifyOtp({ email: email.trim(), otp: code.trim() });
+    if (res?.success) {
+      toast.success('Account verified and active!');
+      navigate(redirectTo.startsWith('/') && redirectTo !== '/login' ? redirectTo : '/app', {
+        replace: true
+      });
+      return true;
     }
+    return false;
   };
 
   const handleResend = async () => {
-    setResending(true);
-    try {
-      const res = await authService.resendOtp({ email: email.trim() });
-      if (res?.otp) {
-        setDevOtp(res.otp);
-        toast.success(`New OTP generated: ${res.otp}`);
-      } else {
-        toast.success('New verification code generated.');
-      }
-    } catch (err) {
-      toast.error(err.message || 'Failed to resend code.');
-    } finally {
-      setResending(false);
-    }
+    await authService.resendOtp({ email: email.trim() });
+    toast.success('Verification code resent. Please check your inbox.');
   };
 
   return (
@@ -116,23 +89,6 @@ export default function LoginPage() {
       {errorMsg && (
         <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
           {errorMsg}
-        </div>
-      )}
-
-      {devOtp && (
-        <div className="p-3.5 bg-[#10121A] border border-[#38BDF8]/40 rounded-xl text-xs text-white font-medium">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#38BDF8] animate-pulse" />
-            <span className="font-bold uppercase tracking-wider text-[9px] text-[#38BDF8]">
-              Development Mode OTP
-            </span>
-          </div>
-          <div className="mt-1 text-[#8E98B0]">
-            Use verification code{' '}
-            <strong className="font-mono text-white bg-[#161926] border border-[#1F2438] px-1.5 py-0.5 rounded text-sm tracking-widest">
-              {devOtp}
-            </strong>
-          </div>
         </div>
       )}
 
@@ -214,60 +170,18 @@ export default function LoginPage() {
           </button>
         </form>
       ) : (
-        <form onSubmit={handleOtpSubmit} className="flex flex-col gap-5 text-xs">
-          <p className="text-xs text-[#8E98B0] leading-relaxed text-center bg-[#10121A] p-3.5 border border-[#1F2438] rounded-xl">
-            Your account is pending verification. Enter the 6-digit code for{' '}
-            <span className="font-bold text-white font-mono">{email}</span>
-          </p>
-
-          <div className="flex flex-col gap-1.5 items-center">
-            <label htmlFor="login-otp" className="text-[10px] font-mono uppercase tracking-wider text-[#8E98B0]">
-              6-Digit Verification Code
-            </label>
-            <input
-              id="login-otp"
-              name="otp"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              required
-              maxLength={6}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="000000"
-              className="w-44 tracking-[0.5em] text-center p-3 border border-[#1F2438] rounded-xl bg-[#10121A] focus:bg-[#161926] focus:border-[#38BDF8] outline-none font-mono font-bold text-lg text-white"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-3.5 bg-white hover:bg-slate-200 text-[#07080B] font-bold text-sm rounded-xl transition-all shadow-md disabled:opacity-60"
-          >
-            {submitting ? 'VERIFYING...' : 'Verify & Activate Account'}
-          </button>
-
-          <div className="flex justify-between items-center text-xs pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setStep('credentials');
-                setDevOtp('');
-              }}
-              className="text-[#8E98B0] hover:text-white font-medium"
-            >
-              &larr; Return to Login
-            </button>
-            <button
-              type="button"
-              onClick={handleResend}
-              disabled={resending}
-              className="text-[#38BDF8] hover:underline font-medium"
-            >
-              {resending ? 'Resending...' : 'Resend Code'}
-            </button>
-          </div>
-        </form>
+        <OtpVerificationPanel
+          email={email}
+          onVerify={handleVerifyOtp}
+          onResend={handleResend}
+          onBack={() => {
+            setStep('credentials');
+            setErrorMsg('');
+          }}
+          backLabel="Return to Login"
+          submitLabel="Verify & Activate Account"
+          description="Your account is pending verification. Enter the 6-digit code sent to"
+        />
       )}
 
       <div className="relative flex py-1 items-center text-[10px] text-[#8E98B0] font-mono uppercase tracking-wider">

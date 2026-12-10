@@ -8,7 +8,6 @@ export default function ForgotPasswordPage() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
-  const [devOtp, setDevOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -19,15 +18,8 @@ export default function ForgotPasswordPage() {
     try {
       const res = await authService.forgotPassword({ email: email.trim() });
       if (res?.success) {
-        if (res.otp) {
-          setDevOtp(res.otp);
-          toast.success(`Recovery OTP generated: ${res.otp}`);
-        } else {
-          toast.success('Recovery code generated.');
-        }
-        setTimeout(() => {
-          navigate(`/reset-password?email=${encodeURIComponent(email.trim())}`);
-        }, 1200);
+        toast.success('Recovery instructions sent. Check your inbox for the reset code.');
+        navigate(`/reset-password?email=${encodeURIComponent(email.trim())}`);
       }
     } catch (err) {
       setErrorMsg(err.message || 'Failed to locate email address.');
@@ -50,21 +42,6 @@ export default function ForgotPasswordPage() {
       {errorMsg && (
         <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
           {errorMsg}
-        </div>
-      )}
-
-      {devOtp && (
-        <div className="p-3.5 bg-[#15181D] border border-white/20 rounded-xl text-xs text-white font-medium">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-bold uppercase tracking-wider text-[9px]">Development Mode OTP</span>
-          </div>
-          <div className="mt-1 text-[#A1A5AD]">
-            Recovery code:{' '}
-            <strong className="font-mono text-white bg-[#101216] border border-[#292D34] px-1.5 py-0.5 rounded text-sm tracking-widest">
-              {devOtp}
-            </strong>
-          </div>
         </div>
       )}
 

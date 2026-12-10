@@ -60,14 +60,14 @@ export function AuthLayout() {
       </div>
 
       {/* Right Auth Stage */}
-      <div className="flex-grow flex flex-col items-center justify-center p-6 sm:p-12 md:p-16 md:w-7/12 bg-[#07080B] min-h-screen relative overflow-hidden">
+      <div className="flex-grow flex flex-col items-center justify-center p-5 sm:p-8 lg:p-16 md:w-7/12 bg-[#07080B] min-h-screen relative overflow-hidden">
         <div className="auth-ambient-glow" aria-hidden="true" />
 
         <Link to="/" className="md:hidden flex items-center mb-8 relative z-10 shrink-0" aria-label="UniLLM Home">
           <img src="/unillm-logo.svg" alt="UniLLM" className="h-8 w-auto" />
         </Link>
 
-        <div className="w-full max-w-md auth-card-container rounded-2xl p-8 sm:p-10 animate-fade-in-up relative z-10">
+        <div className="w-full max-w-md auth-card-container rounded-2xl p-6 sm:p-8 animate-fade-in-up relative z-10">
           <div className="flex items-center bg-[#07080B] p-1 border border-[#1F2438] rounded-xl mb-6 text-xs font-bold">
             <Link
               to="/login"
