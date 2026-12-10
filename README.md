@@ -89,7 +89,7 @@ UniLLM/
 - **MongoDB**: `>= 6.0` (running locally on `mongodb://127.0.0.1:27017` or via MongoDB Atlas)
 - **API Keys**: Google Gemini API key or OpenAI API key (optional for mocked routing)
 
-### 1. Clone & Install Dependencies
+### 1. Clone & Install Dependencies.
 
 ```bash
 git clone https://github.com/jaspreetkaur0987/UniLLM.git
