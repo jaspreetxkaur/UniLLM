@@ -9,7 +9,7 @@ UniLLM is an enterprise-grade AI gateway and governance platform that provides a
 
 ---
 
-## 🏛️ System Architecture
+# 🏛️ System Architecture
 
 ```
                       ┌──────────────────────────────────────────────┐
