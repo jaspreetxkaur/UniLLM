@@ -1,0 +1,135 @@
+Team & Responsibilities
+
+This document describes who owns what in the UniLLM API Gateway project, what each member delivers, and how the pieces fit together.
+
+Replace <Name>, GitHub handles, and contact details with your teammates' real info.
+
+Team Overview
+Member	Name	Role	Focus Area
+Member 1	<Jaspreet Kaur> (Lead)	Gateway & Integration	Core architecture, provider abstraction, final integration
+Member 2	<Ishika>	Model Routing	Model selection, provider priority, fallback logic
+Member 3	<Jagdev>	Analytics Dashboard	Request analytics UI, usage charts, token calculations
+Member 4	<Jaspreet Singh>	Testing & Documentation	API tests, validation, error handling, setup guide
+Member 1: Gateway & Integration
+
+Owner: <Jaspreetxkaur> (@github-handle)
+
+Responsibilities
+
+Design the basic gateway architecture
+Build the provider abstraction layer (a common interface for all LLM providers)
+Write integration documentation
+Handle final integration and code review before merge
+
+Deliverables
+
+[ ] Gateway core (request in → provider call → response out)
+[ ] Provider interface/adapter definitions
+[ ] Integration docs
+[ ] Final integration review sign-off
+
+Others depend on this for: the provider interface (Member 2), request/usage data format (Member 3), stable endpoints (Member 4).
+
+Member 2: Model Routing
+
+Owner: <IshikaArora16> (@github-handle)
+
+Responsibilities
+
+Model selection module (map requested model → provider)
+Provider priority configuration
+Fallback logic when a provider fails or is rate limited
+Routing test cases
+
+Deliverables
+
+[ ] Model selection module
+[ ] Priority config format and loader
+[ ] Fallback handling (which errors trigger fallback, retry limits)
+[ ] Routing tests
+
+Depends on: provider abstraction from Member 1.
+
+Member 3: Analytics Dashboard
+
+Owner: <JAGDEV008> (@github-handle)
+
+Responsibilities
+
+Request analytics UI
+Usage charts using Recharts
+Token usage calculations
+Analytics documentation
+
+Deliverables
+
+[ ] Analytics page/UI
+[ ] Usage charts (requests over time, tokens per model/provider, etc.)
+[ ] Token usage calculation logic
+[ ] Analytics docs
+
+Depends on: request/usage log structure from Member 1.
+
+Member 4: Testing & Documentation
+
+Owner: <Jass0811> (@github-handle)
+
+Responsibilities
+
+API test suite
+Input validation tests
+Error handling tests
+API documentation and setup guide
+
+Deliverables
+
+[ ] API test suite
+[ ] Validation test cases
+[ ] Error handling test cases
+[ ] API docs and setup guide
+
+Depends on: stable endpoints from Member 1 and routing behavior from Member 2.
+
+How the Pieces Connect
+Client request
+     │
+     ▼
+Gateway core (M1) ──► validation (tested by M4)
+     │
+     ▼
+Model routing (M2) ──► provider priority + fallback
+     │
+     ▼
+Provider adapter (M1) ──► upstream LLM provider
+     │
+     ▼
+Usage logging ──► Analytics dashboard (M3)
+Shared Interfaces (agree on these early)
+Interface	Owner	Used by
+Provider adapter contract	Member 1	Member 2, Member 4
+Routing config format	Member 2	Member 1, Member 4
+Usage/request log schema	Member 1	Member 3
+API request/response format	Member 1	Member 4
+
+Changing any of these needs a heads-up to everyone who uses it.
+
+Workflow
+Branches: feature/<area>-<short-description> (e.g. feature/routing-fallback)
+Commits: short, clear messages (feat:, fix:, docs:, test:)
+Pull requests: open a PR into main; at least one teammate reviews, and Member 1 does the final integration review
+Don't edit another member's area without telling them; open an issue or message first
+Docs: each member documents their own module; Member 4 consolidates the setup guide
+Suggested Order of Work
+Member 1 defines the gateway skeleton and provider interface
+Members 2 and 3 start in parallel once the interface and log schema are agreed
+Member 4 writes tests as endpoints stabilize
+Member 1 runs final integration and review
+Everyone updates their docs before release
+Communication
+Day-to-day: <chat tool / group>
+Blockers: raise them in the group the same day
+Meetings: <8pm>
+Related Docs
+Troubleshooting
+Setup guide: <link>
+API documentation: <link>

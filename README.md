@@ -115,7 +115,7 @@ UniLLM/
 - **MongoDB**: Local MongoDB (`mongodb://127.0.0.1:27017/unillm`) or MongoDB Atlas URI
 - **Upstream Keys (Optional)**: `GEMINI_API_KEY` and/or `OPENAI_API_KEY` (when absent, backend providers fall back gracefully to synthetic responses for offline testing)
 
-### 1. Clone & Install Dependencies
+### 1. Clone & Install Dependencies.
 
 ```bash
 git clone https://github.com/jaspreetxkaur/UniLLM.git
@@ -208,6 +208,7 @@ npm run preview
 
 ## Faculty Evaluation References
 
-- **[`docs/PROFESSOR_EVALUATION_CHECKLIST.md`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/PROFESSOR_EVALUATION_CHECKLIST.md)**: Syllabus mapping, React architecture, Auth/RBAC, routing/failover, semantic caching, Multer, MongoDB/Mongoose, and viva Q&A.
-- **[`docs/POSTMAN_EVALUATION_GUIDE.md`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/POSTMAN_EVALUATION_GUIDE.md)**: Verified HTTP API contracts, workspace attribution headers, analytics filters, trace endpoints, and SQL vs. NoSQL reference.
-- **[`docs/NODE_CORE_AND_DEBUGGING_GUIDE.md`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/NODE_CORE_AND_DEBUGGING_GUIDE.md)**: Node.js core runtime, ESM/CJS interop, debugging, and root + client package management.
+- **[`docs/Viva_checklist`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/Viva_checklist)**: Syllabus mapping, React architecture, Auth/RBAC, routing/failover, semantic caching, Multer, MongoDB/Mongoose, and viva Q&A.
+- **[`docs/api_spec`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/api_spec)**: Verified HTTP API contracts, workspace attribution headers, analytics filters, trace endpoints, and SQL vs. NoSQL reference.
+- **[`docs/package_guide`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/package_guide)**: Node.js core runtime, ESM/CJS interop, debugging, and root + client package management.
+- **[`docs/troubleshooting.md`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/troubleshooting.md)** & **[`docs/team responsibility`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/team%20responsibility)**: Gateway error diagnostics and team notes.

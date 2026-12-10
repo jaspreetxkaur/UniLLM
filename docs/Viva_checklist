@@ -87,7 +87,7 @@ This master checklist maps every mandatory syllabus topic directly to the UniLLM
 - **Native HTTP & URL Demo Script**: [scripts/demo-node-core.js](file:///Users/jaspreetkaur0987/Desktop/UniLLM/scripts/demo-node-core.js)
 - **CommonJS Interop Helper**: [scripts/demo-cjs-helper.cjs](file:///Users/jaspreetkaur0987/Desktop/UniLLM/scripts/demo-cjs-helper.cjs)
 - **Package Manifest**: [package.json](file:///Users/jaspreetkaur0987/Desktop/UniLLM/package.json)
-- **Debugging & Runtime Guide**: [docs/NODE_CORE_AND_DEBUGGING_GUIDE.md](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/NODE_CORE_AND_DEBUGGING_GUIDE.md)
+- **Debugging & Runtime Guide**: [docs/package_guide](file:///Users/jaspreetkaur0987/Desktop/UniLLM/docs/package_guide)
 
 ### 3. Practical Demonstration
 1. **Run the Native Node.js Demo**:

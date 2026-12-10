@@ -62,6 +62,6 @@ You can now start your server with `npm start` in your terminal and test the ful
    - You land directly on the **Developer Dashboard (`/app`)**.
 
 3. **Logout Flow**:
-   - Click the logout icon at the bottom of the sidebar.
+   - Click the logout icon at the bottom of the sidebar..
    - Your session is cleared and you are redirected to `/login`.
    - Trying to navigate directly to `/app` will immediately redirect you back to `/login`.
