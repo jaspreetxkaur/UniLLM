@@ -9,9 +9,9 @@ This master checklist maps every mandatory syllabus topic directly to the UniLLM
 
 ---
 
-## Topic 1: HTML, CSS, JavaScript (Frontend Integration)
+### Topic 1: HTML, CSS, JavaScript (Frontend Integration)
 
-### 1. Concepts to Explain
+## 1. Concepts to Explain
 - **Single Page Application (SPA) Architecture**: The client loads a single HTML file ([public/index.html](file:///Users/jaspreetkaur0987/Desktop/UniLLM/public/index.html)) and dynamically renders views without full page refreshes using vanilla JavaScript components.
 - **Client-Server Communication**: Frontend calls backend REST APIs using the browser's native `fetch()` API with JSON bodies and credentials (`credentials: 'include'` for cookies).
 - **Scalable Vector Graphics (SVG)**: Custom brand logo ([public/unillm-logo.svg](file:///Users/jaspreetkaur0987/Desktop/UniLLM/public/unillm-logo.svg)) using XML-based vector paths and linear gradients for resolution independence.
