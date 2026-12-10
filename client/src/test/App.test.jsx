@@ -10,7 +10,7 @@ import { AdminRoute } from '../routes/AdminRoute.jsx';
 import LoginPage from '../pages/auth/LoginPage.jsx';
 import SignupPage from '../pages/auth/SignupPage.jsx';
 import { OtpVerificationPanel, maskEmail } from '../components/auth/OtpVerificationPanel.jsx';
-import { GatewayArchitectureDiagram } from '../components/public/GatewayArchitectureDiagram.jsx';
+import LandingPage from '../pages/public/LandingPage.jsx';
 import ApiKeysPage from '../pages/api-keys/ApiKeysPage.jsx';
 import PlaygroundPage from '../pages/playground/PlaygroundPage.jsx';
 
@@ -502,31 +502,63 @@ describe('UniLLM React Control Plane', () => {
     });
   });
 
-  it('renders interactive GatewayArchitectureDiagram with all components, scenario tabs, and inspector updates', () => {
-    render(<GatewayArchitectureDiagram />);
+  it('renders the 3D UniLLM Gateway Prism hero and interactive homepage sections on LandingPage', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      const target = String(url);
+      if (target.includes('/api/auth/me')) {
+        return Promise.resolve(new Response(JSON.stringify({ success: false }), { status: 401 }));
+      }
+      if (target.includes('/api/v1/models')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              success: true,
+              data: [
+                {
+                  id: 'gemini-3.6-flash',
+                  name: 'Gemini 3.6 Flash',
+                  provider: 'gemini',
+                  inputCostPer1M: 0.075,
+                  outputCostPer1M: 0.3,
+                  contextWindow: 1048576
+                }
+              ]
+            }),
+            {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' }
+            }
+          )
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify({ success: true }), { status: 200 }));
+    });
 
-    for (const label of [
-      'Developer / Client',
-      'API Gateway',
-      'Auth & Key Validation',
-      'Semantic Cache',
-      'Budget Guard',
-      'Intelligent Model Router',
-      'Google Gemini',
-      'OpenAI',
-      'Response & Analytics'
-    ]) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    }
+    renderWithProviders(<LandingPage />);
 
-    fireEvent.click(screen.getAllByText('Semantic Cache')[0]);
-    expect(screen.getByText(/hashes normalized model, temperature/i)).toBeInTheDocument();
+    expect(await screen.findByText('UniLLM')).toBeInTheDocument();
+    expect(screen.getByText('Unified AI Gateway')).toBeInTheDocument();
+    expect(screen.getByText('Policy · Cache · Failover')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '/api/v1/chat/completions' })).not.toBeInTheDocument();
+    expect(screen.getByText('Gemini Flash')).toBeInTheDocument();
+    expect(screen.getByText('Google AI Edge')).toBeInTheDocument();
+    expect(screen.getByText('GPT-4o / Mini')).toBeInTheDocument();
+    expect(screen.getByText('OpenAI Upstream')).toBeInTheDocument();
+    expect(screen.getByText('Semantic Cache')).toBeInTheDocument();
+    expect(screen.getByText('SHA-256 Dedupe')).toBeInTheDocument();
+    expect(screen.getByText('Budget Guard')).toBeInTheDocument();
+    expect(screen.getByText('MongoDB Ledger')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Provider Failover' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Provider Failover' }));
-    expect(screen.getByText(/primary gemini error triggers priority fallback/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /semantic cache hit/i }));
+    expect(screen.getByText(/Zero Upstream Cost/i)).toBeInTheDocument();
 
-    const toggleFlowBtn = screen.getByRole('button', { name: /pause data flow animation/i });
-    fireEvent.click(toggleFlowBtn);
-    expect(screen.getByRole('button', { name: /resume data flow animation/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /simulate upstream 429/i }));
+    expect(screen.getByText(/200 OK via Failover \(2 attempts\)/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Alert (84%)' }));
+    expect(screen.getByText('ALERT EMITTED')).toBeInTheDocument();
+
+    expect(await screen.findByText('Gemini 3.6 Flash')).toBeInTheDocument();
   });
 });
