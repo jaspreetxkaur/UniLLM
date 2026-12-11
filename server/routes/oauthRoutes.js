@@ -10,8 +10,9 @@ const router = express.Router();
  * Automatically adapts between localhost (development) and deployed production domains.
  */
 const getBaseUrl = (req) => {
-  if (process.env.APP_URL) {
-    return process.env.APP_URL.replace(/\/$/, '');
+  const configured = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL;
+  if (configured && configured.trim()) {
+    return configured.trim().replace(/\/$/, '');
   }
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
   const host = req.get('host');

@@ -190,6 +190,20 @@ Open [http://localhost:5173](http://localhost:5173). Optionally preview the buil
 npm run preview
 ```
 
+### Deploying on Render
+
+The repository includes a [`render.yaml`](file:///Users/jaspreetkaur0987/Desktop/UniLLM/render.yaml) Blueprint for single-service full-stack deployment on Render:
+
+- **Build Command**: `npm ci --omit=dev && npm run build:render` (installs backend production packages, builds React/Vite `client/dist/` with client dev tools, and lets Express serve the compiled SPA).
+- **Start Command**: `npm start`
+- **Health Check Path**: `/api/health`
+- **Required Render Environment Variables**:
+  - `NODE_ENV=production`
+  - `MONGODB_URI` (MongoDB Atlas connection string with your Render egress IP allowlisted)
+  - `JWT_SECRET` (auto-generated via `render.yaml`, or 32+ hex chars)
+  - `EMAIL_PROVIDER=resend` (or `sendgrid`), `RESEND_API_KEY` (or `SENDGRID_API_KEY`), `EMAIL_FROM` (verified domain sender for OTP verification & password-reset emails)
+  - Optional: `GEMINI_API_KEY`, `OPENAI_API_KEY`, Google/GitHub OAuth credentials (callbacks resolve automatically via Render's `RENDER_EXTERNAL_URL` or explicit `APP_URL`)
+
 ---
 
 ## Testing & Verification

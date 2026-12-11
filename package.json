@@ -9,6 +9,7 @@
     "dev": "nodemon server.js",
     "dev:client": "npm --prefix client run dev",
     "build": "npm --prefix client run build",
+    "build:render": "npm --prefix client ci --include=dev && npm run build",
     "preview": "npm --prefix client run preview",
     "demo:node": "node scripts/demo-node-core.js",
     "test:client": "npm --prefix client test",

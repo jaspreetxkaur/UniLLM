@@ -34,8 +34,9 @@ export const initRealtimeServer = (httpServer) => {
   let corsOrigin;
 
   if (isProduction) {
-    if (process.env.APP_URL && typeof process.env.APP_URL === 'string' && process.env.APP_URL.trim()) {
-      const allowedOrigin = process.env.APP_URL.trim().replace(/\/$/, '');
+    const publicOriginRaw = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL;
+    if (publicOriginRaw && typeof publicOriginRaw === 'string' && publicOriginRaw.trim()) {
+      const allowedOrigin = publicOriginRaw.trim().replace(/\/$/, '');
       corsOrigin = (origin, callback) => {
         if (!origin || origin === allowedOrigin) {
           return callback(null, true);
